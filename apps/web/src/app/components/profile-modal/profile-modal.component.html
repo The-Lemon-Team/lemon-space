@@ -1,0 +1,252 @@
+<!-- 1. PLAYER PROFILE, WALLET, CHARACTERS & HISTORY MODAL -->
+@if (store.isProfileModalOpen() && store.profile(); as prof) {
+  <div
+    appModalOverlay
+    (overlayClose)="closeProfile()"
+    aria-labelledby="profile-modal-title"
+    class="fixed inset-0 z-50 bg-slate-950 bg-opacity-80 backdrop-blur-xs flex items-center justify-center p-4"
+  >
+    <div class="w-full max-w-4xl max-h-[88vh] rounded-3xl bg-slate-900 border-4 border-slate-950 shadow-cartoon-lg flex flex-col overflow-hidden">
+      <div class="px-5 py-4 bg-slate-950 border-b-2 border-slate-800 flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <div class="w-11 h-11 rounded-2xl bg-amber-400 text-slate-950 border-2 border-slate-950 flex items-center justify-center text-2xl font-black">
+            👑
+          </div>
+          <div>
+            <h2 id="profile-modal-title" class="text-lg font-black text-white">
+              Профиль путника: {{ prof.player.displayName }} (&#64;{{ prof.player.handle }})
+            </h2>
+            <p class="text-xs text-slate-400">
+              Выполнено заданий: {{ prof.stats.completed }} · В работе: {{ prof.stats.active }} · Просрочено: {{ prof.stats.expired }}
+            </p>
+          </div>
+        </div>
+        <button
+          type="button"
+          (click)="closeProfile()"
+          class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-rose-500 hover:text-slate-950 text-slate-200 font-black text-xs cursor-pointer"
+        >
+          ✕ Закрыть
+        </button>
+      </div>
+
+      <div class="p-5 overflow-y-auto flex-1 space-y-5">
+        <!-- Currencies of the 4 Towers -->
+        <div>
+          <h3 class="text-xs font-black uppercase text-amber-300 mb-2">💰 Ресурсы и Валюты Башен</h3>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+            @for (w of store.walletByTower(); track w.code) {
+              <div class="p-3 rounded-2xl bg-slate-950 border-2 border-slate-800 flex items-center justify-between">
+                <div>
+                  <div class="text-[10px] font-mono text-slate-400">Башня «{{ w.towerName }}»</div>
+                  <div class="text-xs font-bold text-white">{{ w.symbol }} {{ w.name }}</div>
+                </div>
+                <div class="text-lg font-mono font-black text-amber-300">{{ w.amount }}</div>
+              </div>
+            }
+          </div>
+        </div>
+
+        <!-- Characters Roster + Add Character -->
+        <div>
+          <h3 class="text-xs font-black uppercase text-sky-300 mb-2">
+            🎭 Ваш отряд персонажей (Игрок + Персонаж)
+          </h3>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 mb-3">
+            @for (ch of prof.characters; track ch.id) {
+              <div class="p-3 rounded-2xl bg-slate-950 border-2 border-slate-800 flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2.5">
+                  <span class="w-9 h-9 rounded-xl bg-slate-900 border border-slate-700 flex items-center justify-center text-lg">
+                    {{ ch.emoji }}
+                  </span>
+                  <div>
+                    <div class="text-xs font-black text-white">{{ ch.name }}</div>
+                    <div class="text-[10px] font-mono text-slate-400">
+                      Выполнено: {{ ch.completed }}
+                      @if (ch.location) {
+                        · Оставлен на базе
+                      } @else if (ch.busyWith) {
+                        · На задании
+                      } @else {
+                        · Свободен
+                      }
+                    </div>
+                  </div>
+                </div>
+
+                <div class="flex items-center gap-1.5">
+                  @if (ch.location) {
+                    <button
+                      type="button"
+                      (click)="store.recallCharacter(ch.id)"
+                      class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-amber-400 hover:text-slate-950 text-[10px] font-bold cursor-pointer"
+                    >
+                      Отозвать
+                    </button>
+                  }
+                  <button
+                    type="button"
+                    (click)="store.selectCharacter(ch.id)"
+                    class="px-2.5 py-1 rounded-lg text-[10px] font-black cursor-pointer"
+                    [class]="
+                      store.activeCharacter()?.id === ch.id
+                        ? 'bg-amber-400 text-slate-950'
+                        : 'bg-slate-800 text-slate-200 hover:bg-slate-700'
+                    "
+                  >
+                    {{ store.activeCharacter()?.id === ch.id ? 'Активен' : 'Выбрать' }}
+                  </button>
+                </div>
+              </div>
+            }
+          </div>
+
+          <div class="p-3 rounded-2xl bg-slate-950 border border-slate-800 flex items-center gap-2 flex-wrap">
+            <input
+              type="text"
+              [ngModel]="newCharEmoji()"
+              (ngModelChange)="newCharEmoji.set($event)"
+              class="w-14 px-2 py-1.5 rounded-xl bg-slate-900 border border-slate-700 text-center text-sm"
+              title="Эмодзи героя"
+            />
+            <input
+              type="text"
+              [ngModel]="newCharName()"
+              (ngModelChange)="newCharName.set($event)"
+              placeholder="Имя нового персонажа..."
+              class="flex-1 px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white"
+            />
+            <button
+              type="button"
+              (click)="addCharacter()"
+              class="px-3.5 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-xs cursor-pointer"
+            >
+              + Призвать персонажа
+            </button>
+          </div>
+        </div>
+
+        <!-- Action History -->
+        <div>
+          <h3 class="text-xs font-black uppercase text-emerald-300 mb-2">
+            📜 Хроника действий игрока и персонажей
+          </h3>
+          <div class="max-h-56 overflow-y-auto space-y-1.5 pr-1">
+            @for (h of prof.history; track h.seq) {
+              <div class="px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 flex items-center justify-between gap-2 text-xs">
+                <span class="text-slate-200">{{ h.summary }}</span>
+                <span class="text-[10px] font-mono text-slate-400 flex-shrink-0">
+                  {{ formatTime(h.at) }} · #{{ h.seq }}
+                </span>
+              </div>
+            } @empty {
+              <div class="text-xs text-slate-500">История пока пуста.</div>
+            }
+          </div>
+        </div>
+      </div>
+
+      <div class="px-5 py-3 bg-slate-950 border-t-2 border-slate-800 flex justify-end">
+        <button
+          type="button"
+          (click)="closeProfile()"
+          class="px-4 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs cursor-pointer"
+        >
+          Готово
+        </button>
+      </div>
+    </div>
+  </div>
+}
+
+<!-- 2. FOUND NEW ATOMIC BASE MODAL -->
+@if (store.isNewBaseModalOpen()) {
+  <div
+    appModalOverlay
+    (overlayClose)="closeNewBase()"
+    aria-labelledby="new-base-modal-title"
+    class="fixed inset-0 z-50 bg-slate-950 bg-opacity-80 backdrop-blur-xs flex items-center justify-center p-4"
+  >
+    <div class="w-full max-w-lg rounded-3xl bg-slate-900 border-4 border-slate-950 shadow-cartoon-lg overflow-hidden">
+      <div class="px-5 py-4 bg-slate-950 border-b-2 border-slate-800 flex items-center justify-between">
+        <h2 id="new-base-modal-title" class="text-base font-black text-white">
+          🛰️ Основать новую атомную базу на карте
+        </h2>
+        <button
+          type="button"
+          (click)="closeNewBase()"
+          class="px-2.5 py-1 rounded-xl bg-slate-800 hover:bg-rose-500 text-xs font-black cursor-pointer"
+        >
+          ✕
+        </button>
+      </div>
+
+      <div class="p-5 space-y-3">
+        <div>
+          <label class="block text-xs font-bold text-slate-300 mb-1">Класс Башни</label>
+          <select
+            [ngModel]="newBaseTower()"
+            (ngModelChange)="newBaseTower.set($event)"
+            class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white"
+          >
+            <option value="AIR">🜁 Башня Воздуха (валюта: Бриз)</option>
+            <option value="EARTH">🜃 Башня Земли (валюта: Глина)</option>
+            <option value="WATER">🜄 Башня Воды (валюта: Роса)</option>
+            <option value="FIRE">🜂 Башня Огня (валюта: Искра)</option>
+          </select>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-300 mb-1">Название станции</label>
+          <input
+            type="text"
+            [ngModel]="newBaseName()"
+            (ngModelChange)="newBaseName.set($event)"
+            placeholder="Напр.: Облачный маяк Стратосфера"
+            class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white"
+          />
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-300 mb-1">Описание</label>
+          <input
+            type="text"
+            [ngModel]="newBaseDesc()"
+            (ngModelChange)="newBaseDesc.set($event)"
+            placeholder="Специализация базы..."
+            class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white"
+          />
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-300 mb-1">
+            Интересующие темы шины (через запятую)
+          </label>
+          <input
+            type="text"
+            [ngModel]="newBaseInterests()"
+            (ngModelChange)="newBaseInterests.set($event)"
+            class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs font-mono text-sky-300"
+          />
+        </div>
+      </div>
+
+      <div class="px-5 py-3 bg-slate-950 border-t-2 border-slate-800 flex items-center justify-end gap-2">
+        <button
+          type="button"
+          (click)="closeNewBase()"
+          class="px-3.5 py-1.5 rounded-xl bg-slate-800 text-slate-300 text-xs font-bold cursor-pointer"
+        >
+          Отмена
+        </button>
+        <button
+          type="button"
+          (click)="createBase()"
+          class="px-4 py-1.5 rounded-xl bg-emerald-400 hover:bg-emerald-300 text-slate-950 font-black text-xs cursor-pointer"
+        >
+          Основать базу
+        </button>
+      </div>
+    </div>
+  </div>
+}

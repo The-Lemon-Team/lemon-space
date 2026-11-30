@@ -1,0 +1,63 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@keyframes thoughtPopIn {
+  0% {
+    transform: scale(0.92) translateY(6px);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1) translateY(0);
+    opacity: 1;
+  }
+}
+
+@keyframes pipeRiseIn {
+  0% {
+    transform: translateY(14px) scale(0.95);
+    opacity: 0;
+  }
+  100% {
+    transform: translateY(0) scale(1);
+    opacity: 1;
+  }
+}
+
+@keyframes pulseOrb {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 0.85;
+  }
+  50% {
+    transform: scale(1.06);
+    opacity: 1;
+  }
+}
+
+.thought-pop {
+  animation: thoughtPopIn 0.22s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.pipe-rise {
+  animation: pipeRiseIn 0.26s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.hub-orb-pulse {
+  animation: pulseOrb 3.2s ease-in-out infinite;
+}
+
+.space-grid-backdrop {
+  background-color: #0b1020;
+  background-image:
+    radial-gradient(rgba(250, 204, 21, 0.16) 1.25px, transparent 1.25px),
+    radial-gradient(rgba(56, 189, 248, 0.12) 1px, transparent 1px);
+  background-size: 36px 36px, 18px 18px;
+  background-position: 0 0, 9px 9px;
+}
+
+.cartoon-card {
+  border: 2.5px solid #0f172a;
+  box-shadow: 4px 4px 0px 0px rgba(15, 23, 42, 0.95);
+}

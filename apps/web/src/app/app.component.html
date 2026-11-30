@@ -1,0 +1,26 @@
+<div class="w-screen h-screen flex flex-col bg-slate-950 text-slate-100 overflow-hidden">
+  <!-- Top Master Puppet Bar & Wallet Ribbon -->
+  <app-top-ribbon />
+
+  <!-- Main Workspace: Miro-like Space Canvas + Vertical Time Pipe -->
+  <main class="relative flex-1 flex min-h-0 overflow-hidden">
+    <div class="flex-1 min-w-0 h-full">
+      <app-space-canvas />
+    </div>
+
+    <app-space-pipe />
+
+    <!-- Toast Notification Banner -->
+    @if (store.toastMessage(); as msg) {
+      <div
+        class="fixed bottom-5 right-[410px] z-40 px-4 py-2.5 rounded-2xl bg-amber-400 text-slate-950 border-2 border-slate-950 shadow-cartoon font-black text-xs thought-pop"
+      >
+        {{ msg }}
+      </div>
+    }
+  </main>
+
+  <!-- Modals -->
+  <app-base-detail-modal />
+  <app-profile-modal />
+</div>

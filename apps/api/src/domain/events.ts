@@ -1,0 +1,116 @@
+import {
+  Actor,
+  Assignment,
+  LedgerEntry,
+  ParticipantSource,
+  Project,
+  Signal,
+  Task,
+  TaskDraft,
+  TowerClass,
+} from './types';
+
+export interface AssignmentRef {
+  assignmentId: string;
+  taskId: string;
+  baseId: string;
+  playerId: string;
+  characterId: string;
+}
+
+/** Все факты мира. Состояние = свёртка журнала (event sourcing). */
+export interface EventMap {
+  PLAYER_REGISTERED: { playerId: string; handle: string; displayName: string };
+  CHARACTER_CREATED: { characterId: string; playerId: string; name: string; emoji: string; color: string };
+
+  BASE_FOUNDED: {
+    baseId: string;
+    tower: TowerClass;
+    name: string;
+    description: string;
+    x: number;
+    y: number;
+    interests: string[];
+  };
+  BASE_MOVED: { baseId: string; x: number; y: number };
+  BASE_INTERESTS_SET: { baseId: string; interests: string[] };
+  BASE_REACTION_SET: {
+    baseId: string;
+    reaction: { id: string; topic: string; template: TaskDraft; cooldownMs: number };
+  };
+  REACTION_FIRED: { baseId: string; reactionId: string };
+
+  SIGNAL_POSTED: { signal: Omit<Signal, 'seq' | 'at'> };
+
+  TASK_PUBLISHED: { task: Task };
+  TASK_ARCHIVED: { taskId: string; baseId: string; reason: string };
+
+  ASSIGNMENT_CLAIMED: { assignment: Assignment };
+  ASSIGNMENT_PROGRESS: AssignmentRef & { note: string | null; leaseUntil: number };
+  ASSIGNMENT_SUBMITTED: AssignmentRef & { note: string | null; stay: boolean };
+  ASSIGNMENT_REJECTED: AssignmentRef & { reason: string | null; leaseUntil: number; reviewerId: string };
+  ASSIGNMENT_VERIFIED: AssignmentRef & { reviewerId: string };
+  ASSIGNMENT_RELEASED: AssignmentRef;
+  ASSIGNMENT_EXPIRED: AssignmentRef;
+
+  LEDGER_POSTED: { entry: Omit<LedgerEntry, 'at'> };
+
+  PARTICIPANT_JOINED: { baseId: string; characterId: string; source: ParticipantSource; ref?: string };
+  PARTICIPANT_LEFT: { baseId: string; characterId: string; reason: string };
+
+  BREAKER_OPENED: { characterId: string; until: number; streak: number };
+  BREAKER_CLOSED: { characterId: string };
+
+  ROTATION_STARTED: { rotationId: string; baseId: string; title: string; endsAt: number | null };
+  ROTATION_ENDED: { rotationId: string; baseId: string; reason: string };
+
+  PROJECT_CREATED: { project: Project };
+  PROJECT_STEP_DONE: { projectId: string; stepId: string; baseId: string };
+  PROJECT_COMPLETED: { projectId: string; baseId: string };
+}
+
+export type EventType = keyof EventMap;
+
+export type AnyDomainEvent = {
+  [T in EventType]: { seq: number; at: number; type: T; data: EventMap[T] };
+}[EventType];
+
+export type DomainEvent<K extends EventType = EventType> = Extract<AnyDomainEvent, { type: K }>;
+
+export type NewEvent<K extends EventType = EventType> = Extract<
+  { [T in EventType]: { type: T; data: EventMap[T] } }[EventType],
+  { type: K }
+>;
+
+export function isType<K extends EventType>(ev: DomainEvent, ...types: K[]): ev is DomainEvent<K> {
+  return (types as EventType[]).includes(ev.type);
+}
+
+export function eventActor(ev: DomainEvent): Actor | null {
+  switch (ev.type) {
+    case 'SIGNAL_POSTED':
+      return ev.data.signal.actor;
+    case 'ASSIGNMENT_CLAIMED':
+      return { playerId: ev.data.assignment.playerId, characterId: ev.data.assignment.characterId };
+    case 'ASSIGNMENT_PROGRESS':
+    case 'ASSIGNMENT_SUBMITTED':
+    case 'ASSIGNMENT_REJECTED':
+    case 'ASSIGNMENT_VERIFIED':
+    case 'ASSIGNMENT_RELEASED':
+    case 'ASSIGNMENT_EXPIRED':
+      return { playerId: ev.data.playerId, characterId: ev.data.characterId };
+    default:
+      return null;
+  }
+}
+
+/** Базa, к которой относится событие (для «учёта базы» и folderId пакета). */
+export function eventBaseId(ev: DomainEvent): string | null {
+  const d = ev.data as Record<string, any>;
+  if (typeof d.baseId === 'string') return d.baseId;
+  if (d.task?.baseId) return d.task.baseId;
+  if (d.assignment?.baseId) return d.assignment.baseId;
+  if (d.signal?.baseId) return d.signal.baseId;
+  if (d.project?.baseId) return d.project.baseId;
+  return null;
+}

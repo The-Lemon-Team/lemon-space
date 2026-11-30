@@ -1,0 +1,123 @@
+import { ChangeDetectionStrategy, Component, computed, inject, input, output, signal } from '@angular/core';
+import {
+  AssignmentItem,
+  BaseDetailView,
+  MapBaseCard,
+  TaskItem,
+} from '../../core/models/space.models';
+import { SpaceStoreService } from '../../core/services/space-store.service';
+
+@Component({
+  selector: 'app-base-cloud-card',
+  standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  templateUrl: './base-cloud-card.component.html',
+})
+export class BaseCloudCardComponent {
+  readonly store = inject(SpaceStoreService);
+
+  readonly base = input.required<MapBaseCard>();
+  readonly detail = input<BaseDetailView | null | undefined>(null);
+  readonly compact = input<boolean>(false);
+
+  readonly openInspect = output<string>();
+  readonly startDrag = output<MouseEvent>();
+
+  readonly activeTaskIndex = signal<number>(0);
+
+  readonly openTasks = computed<TaskItem[]>(() => {
+    return this.detail()?.tasks.open ?? [];
+  });
+
+  readonly currentTask = computed<TaskItem | null>(() => {
+    const list = this.openTasks();
+    if (list.length === 0) return null;
+    const idx = Math.min(this.activeTaskIndex(), list.length - 1);
+    return list[Math.max(0, idx)] ?? null;
+  });
+
+  readonly currentTaskAssignment = computed<AssignmentItem | null>(() => {
+    const task = this.currentTask();
+    const prof = this.store.profile();
+    if (!task || !prof) return null;
+    return prof.activeAssignments.find((a) => a.taskId === task.id) ?? null;
+  });
+
+  prevTask(event: MouseEvent): void {
+    event.stopPropagation();
+    const len = this.openTasks().length;
+    if (len <= 1) return;
+    this.activeTaskIndex.update((i) => (i - 1 + len) % len);
+  }
+
+  nextTask(event: MouseEvent): void {
+    event.stopPropagation();
+    const len = this.openTasks().length;
+    if (len <= 1) return;
+    this.activeTaskIndex.update((i) => (i + 1) % len);
+  }
+
+  setTaskIndex(idx: number, event: MouseEvent): void {
+    event.stopPropagation();
+    this.activeTaskIndex.set(idx);
+  }
+
+  onClaimClick(taskId: string, event: MouseEvent): void {
+    event.stopPropagation();
+    this.store.claimTask(taskId, false);
+  }
+
+  onSubmitClick(assignmentId: string, event: MouseEvent): void {
+    event.stopPropagation();
+    this.store.submitAssignment(assignmentId, 'Выполнено с карточки базы', false);
+  }
+
+  onStationClick(event: MouseEvent): void {
+    event.stopPropagation();
+    this.store.stationActiveCharacter(this.base().id);
+  }
+
+  topicCount(topic: string): number {
+    const found = this.base().topTopics.find((t) => t.topic === topic);
+    return found?.count ?? 0;
+  }
+
+  cardBorderClass(): string {
+    switch (this.base().tower) {
+      case 'AIR':
+        return 'border-sky-400 bg-slate-900';
+      case 'EARTH':
+        return 'border-lime-400 bg-slate-900';
+      case 'WATER':
+        return 'border-blue-400 bg-slate-900';
+      case 'FIRE':
+        return 'border-orange-400 bg-slate-900';
+    }
+  }
+
+  headerBannerClass(): string {
+    switch (this.base().tower) {
+      case 'AIR':
+        return 'bg-gradient-to-r from-sky-900 via-sky-800 to-cyan-900 text-sky-100';
+      case 'EARTH':
+        return 'bg-gradient-to-r from-stone-800 via-lime-950 to-emerald-950 text-lime-100';
+      case 'WATER':
+        return 'bg-gradient-to-r from-blue-950 via-indigo-900 to-cyan-950 text-blue-100';
+      case 'FIRE':
+        return 'bg-gradient-to-r from-orange-950 via-amber-900 to-rose-950 text-orange-100';
+    }
+  }
+
+  stemClass(): string {
+    switch (this.base().tower) {
+      case 'AIR':
+        return 'bg-sky-400';
+      case 'EARTH':
+        return 'bg-lime-400';
+      case 'WATER':
+        return 'bg-blue-400';
+      case 'FIRE':
+        return 'bg-orange-400';
+    }
+  }
+}

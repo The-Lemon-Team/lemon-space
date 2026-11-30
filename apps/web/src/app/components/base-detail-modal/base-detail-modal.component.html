@@ -1,0 +1,354 @@
+@if (store.inspectedBaseDetail(); as detail) {
+  <div
+    appModalOverlay
+    (overlayClose)="close()"
+    aria-labelledby="base-modal-title"
+    class="fixed inset-0 z-50 bg-slate-950 bg-opacity-80 backdrop-blur-xs flex items-center justify-center p-4"
+  >
+    <div class="w-full max-w-4xl max-h-[88vh] rounded-3xl bg-slate-900 border-4 border-slate-950 shadow-cartoon-lg flex flex-col overflow-hidden">
+      <!-- Modal Header -->
+      <div class="px-5 py-4 bg-slate-950 border-b-2 border-slate-800 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <div class="w-11 h-11 rounded-2xl bg-amber-400 text-slate-950 border-2 border-slate-950 flex items-center justify-center text-2xl font-black">
+            {{ detail.tower.emoji }}
+          </div>
+          <div>
+            <div class="flex items-center gap-2">
+              <h2 id="base-modal-title" class="text-lg font-black text-white">{{ detail.base.name }}</h2>
+              <span class="px-2 py-0.5 rounded-lg bg-slate-800 text-amber-300 font-mono text-xs font-bold">
+                Башня: {{ detail.tower.name }} · Валюта: {{ detail.tower.currency.symbol }} {{ detail.tower.currency.name }}
+              </span>
+            </div>
+            <p class="text-xs text-slate-400">{{ detail.base.description }}</p>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          (click)="close()"
+          class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-rose-500 hover:text-slate-950 text-slate-200 font-black text-xs cursor-pointer"
+        >
+          ✕ Закрыть
+        </button>
+      </div>
+
+      <!-- Modal Navigation Tabs -->
+      <div class="px-5 py-2.5 bg-slate-900 border-b border-slate-800 flex items-center justify-between gap-3 flex-wrap">
+        <div class="flex items-center gap-2">
+          <button
+            type="button"
+            (click)="activeTab.set('TASKS')"
+            class="px-3 py-1.5 rounded-xl text-xs font-black border-2 cursor-pointer"
+            [class]="
+              activeTab() === 'TASKS'
+                ? 'bg-amber-400 text-slate-950 border-slate-950 shadow-cartoon-sm'
+                : 'bg-slate-950 text-slate-300 border-slate-800'
+            "
+          >
+            📋 Задания и Лоты ({{ detail.tasks.open.length }})
+          </button>
+          <button
+            type="button"
+            (click)="activeTab.set('PROJECTS')"
+            class="px-3 py-1.5 rounded-xl text-xs font-black border-2 cursor-pointer"
+            [class]="
+              activeTab() === 'PROJECTS'
+                ? 'bg-amber-400 text-slate-950 border-slate-950 shadow-cartoon-sm'
+                : 'bg-slate-950 text-slate-300 border-slate-800'
+            "
+          >
+            🏗️ Проекты башни ({{ detail.projects.length }})
+          </button>
+          <button
+            type="button"
+            (click)="activeTab.set('ANALYTICS')"
+            class="px-3 py-1.5 rounded-xl text-xs font-black border-2 cursor-pointer"
+            [class]="
+              activeTab() === 'ANALYTICS'
+                ? 'bg-amber-400 text-slate-950 border-slate-950 shadow-cartoon-sm'
+                : 'bg-slate-950 text-slate-300 border-slate-800'
+            "
+          >
+            📊 Учёт событий, Реакции и Участники ({{ detail.participants.length }})
+          </button>
+        </div>
+
+        <label class="flex items-center gap-2 text-xs font-bold text-amber-300 cursor-pointer">
+          <input
+            type="checkbox"
+            [ngModel]="stayAfterQuest()"
+            (ngModelChange)="stayAfterQuest.set($event)"
+            class="rounded border-slate-700"
+          />
+          <span>Оставить персонажа участником базы после квеста</span>
+        </label>
+      </div>
+
+      <!-- Modal Body -->
+      <div class="p-5 overflow-y-auto flex-1 space-y-4">
+        @if (activeTab() === 'TASKS') {
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+            @for (task of detail.tasks.open; track task.id) {
+              <div class="p-3.5 rounded-2xl bg-slate-950 border-2 border-slate-800 flex flex-col justify-between gap-2.5">
+                <div class="space-y-1.5">
+                  <div class="flex items-center justify-between gap-2">
+                    <span
+                      class="px-2 py-0.5 rounded-lg text-[10px] font-mono font-black"
+                      [class]="task.kind === 'ORDER' ? 'bg-violet-400 text-slate-950' : 'bg-emerald-400 text-slate-950'"
+                    >
+                      {{ task.kind === 'ORDER' ? 'ЛОТ-ЗАКАЗ (АУКЦИОН)' : 'ДЕЙЛИК (' + task.repeat + ')' }}
+                      @if (task.slots) {
+                        · слотов: {{ task.occupied ?? 0 }}/{{ task.slots }}
+                      }
+                    </span>
+                    <span class="text-xs font-mono font-black text-amber-300">
+                      +{{ task.reward }} {{ detail.tower.currency.symbol }} {{ detail.tower.currency.name }}
+                    </span>
+                  </div>
+                  <h4 class="text-sm font-black text-white">{{ task.title }}</h4>
+                  <p class="text-xs text-slate-400">{{ task.description }}</p>
+                </div>
+
+                <div class="pt-2 border-t border-slate-800 flex items-center justify-between gap-2">
+                  @if (myAssignmentFor(task); as assign) {
+                    @if (assign.status === 'ACTIVE') {
+                      <button
+                        type="button"
+                        (click)="store.submitAssignment(assign.id, 'Выполнено в штабе', stayAfterQuest())"
+                        class="flex-1 py-1.5 px-3 rounded-xl bg-emerald-400 hover:bg-emerald-300 text-slate-950 font-black text-xs cursor-pointer"
+                      >
+                        ✓ Сдать работу (+{{ task.reward }} {{ detail.tower.currency.symbol }})
+                      </button>
+                      <button
+                        type="button"
+                        (click)="store.releaseAssignment(assign.id)"
+                        class="py-1.5 px-2.5 rounded-xl bg-slate-800 hover:bg-rose-500 text-slate-200 font-bold text-xs cursor-pointer"
+                      >
+                        Отказ
+                      </button>
+                    } @else if (assign.status === 'SUBMITTED') {
+                      <button
+                        type="button"
+                        (click)="store.verifyAssignment(assign.id)"
+                        class="w-full py-1.5 px-3 rounded-xl bg-sky-400 hover:bg-sky-300 text-slate-950 font-black text-xs cursor-pointer"
+                      >
+                        🛡️ Принять работу от лица базы
+                      </button>
+                    }
+                  } @else {
+                    <button
+                      type="button"
+                      (click)="store.claimTask(task.id, stayAfterQuest())"
+                      class="w-full py-1.5 px-3 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-xs border border-slate-950 shadow-cartoon-sm cursor-pointer"
+                    >
+                      📌 Закрепить за {{ store.activeCharacter()?.emoji }} {{ store.activeCharacter()?.name }}
+                    </button>
+                  }
+                </div>
+              </div>
+            }
+          </div>
+
+          <!-- New Task / Order Lot Form -->
+          <div class="p-4 rounded-2xl bg-slate-950 border-2 border-slate-800 space-y-3">
+            <h4 class="text-xs font-black uppercase text-amber-300">
+              + Выставить новый Лот-заказ или Дейлик на базу
+            </h4>
+            <div class="grid grid-cols-1 sm:grid-cols-4 gap-2">
+              <input
+                type="text"
+                [ngModel]="newTaskTitle()"
+                (ngModelChange)="newTaskTitle.set($event)"
+                placeholder="Название задания..."
+                class="sm:col-span-2 px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white"
+              />
+              <select
+                [ngModel]="newTaskKind()"
+                (ngModelChange)="newTaskKind.set($event)"
+                class="px-2.5 py-1.5 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white"
+              >
+                <option value="ORDER">Лот-заказ (ORDER)</option>
+                <option value="REPEATABLE">Дейлик (REPEATABLE)</option>
+              </select>
+              <div class="flex items-center gap-1.5">
+                <input
+                  type="number"
+                  [ngModel]="newTaskSlots()"
+                  (ngModelChange)="newTaskSlots.set($event)"
+                  min="1"
+                  max="10"
+                  title="Число исполнителей (слотов)"
+                  class="w-16 px-2 py-1.5 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white"
+                />
+                <input
+                  type="number"
+                  [ngModel]="newTaskReward()"
+                  (ngModelChange)="newTaskReward.set($event)"
+                  min="5"
+                  title="Награда в валюте башни"
+                  class="w-20 px-2 py-1.5 rounded-xl bg-slate-900 border border-slate-700 text-xs text-amber-300 font-bold"
+                />
+              </div>
+            </div>
+            <div class="flex items-center gap-2">
+              <input
+                type="text"
+                [ngModel]="newTaskDesc()"
+                (ngModelChange)="newTaskDesc.set($event)"
+                placeholder="Описание работы и теги..."
+                class="flex-1 px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white"
+              />
+              <button
+                type="button"
+                (click)="createNewTask(detail.base.id)"
+                class="px-4 py-1.5 rounded-xl bg-emerald-400 hover:bg-emerald-300 text-slate-950 font-black text-xs cursor-pointer"
+              >
+                Опубликовать
+              </button>
+            </div>
+          </div>
+        }
+
+        @if (activeTab() === 'PROJECTS') {
+          @for (proj of detail.projects; track proj.id) {
+            <div class="p-4 rounded-2xl bg-slate-950 border-2 border-slate-800 space-y-3">
+              <div class="flex items-center justify-between">
+                <h4 class="text-sm font-black text-white">🏗️ {{ proj.title }}</h4>
+                <span class="px-2.5 py-0.5 rounded-full text-xs font-mono font-black bg-amber-400 text-slate-950">
+                  Статус: {{ proj.status }}
+                </span>
+              </div>
+              <div class="space-y-2">
+                @for (step of proj.steps; track step.id; let idx = $index) {
+                  <div
+                    class="p-3 rounded-xl border flex items-center justify-between gap-3"
+                    [class]="
+                      step.status === 'DONE'
+                        ? 'bg-emerald-950 border-emerald-400 text-emerald-200'
+                        : step.status === 'OPEN'
+                          ? 'bg-amber-950 border-amber-400 text-amber-100'
+                          : 'bg-slate-900 border-slate-800 text-slate-400'
+                    "
+                  >
+                    <div class="flex items-center gap-2.5">
+                      <span class="w-6 h-6 rounded-lg bg-slate-950 font-mono text-xs font-black flex items-center justify-center">
+                        {{ idx + 1 }}
+                      </span>
+                      <div>
+                        <div class="text-xs font-black">{{ step.title }}</div>
+                        <div class="text-[10px] font-mono opacity-80">
+                          Нужно выполнений: {{ step.completionsRequired }}
+                        </div>
+                      </div>
+                    </div>
+                    <span class="px-2 py-0.5 rounded text-[10px] font-mono font-black bg-slate-950">
+                      {{ step.status === 'DONE' ? '✓ ГОТОВО' : step.status === 'OPEN' ? '🔥 АКТИВЕН' : '🔒 ОЖИДАЕТ GATE' }}
+                    </span>
+                  </div>
+                }
+              </div>
+            </div>
+          } @empty {
+            <div class="p-6 rounded-2xl bg-slate-950 border border-slate-800 text-center text-xs text-slate-400">
+              На этой базе пока нет многошаговых проектов. Флагманский проект из 5 шагов запущен на Башне Воздуха.
+            </div>
+          }
+        }
+
+        @if (activeTab() === 'ANALYTICS') {
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <!-- Base Own Counters -->
+            <div class="p-4 rounded-2xl bg-slate-950 border-2 border-slate-800 space-y-2">
+              <h4 class="text-xs font-black uppercase text-sky-300">
+                📡 Личный учёт событий базы (CounterFlow)
+              </h4>
+              <p class="text-[11px] text-slate-400">
+                Подписки антенны:
+                @for (t of detail.base.interests; track t) {
+                  <span class="font-mono text-amber-300 mr-1">#{{ t }}</span>
+                }
+              </p>
+              <div class="space-y-1.5 pt-1">
+                @for (row of detail.counters.topics; track row.key) {
+                  <div class="px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-800 flex items-center justify-between text-xs font-mono">
+                    <span class="text-sky-300 font-bold">#{{ row.key.slice(6) }}</span>
+                    <span class="text-amber-300 font-black">
+                      произошло: {{ row.current }} (рост ×{{ row.growth.toFixed(1) }})
+                    </span>
+                  </div>
+                } @empty {
+                  <div class="text-xs text-slate-500">Событий по темам базы за текущее окно пока нет.</div>
+                }
+              </div>
+            </div>
+
+            <!-- TCA Anomaly Reactions & Participants -->
+            <div class="space-y-3">
+              <div class="p-4 rounded-2xl bg-slate-950 border-2 border-slate-800 space-y-2">
+                <h4 class="text-xs font-black uppercase text-violet-300">
+                  ⚡ Авто-реакции на аномалии (TCA Rules)
+                </h4>
+                @for (r of detail.base.reactions; track r.id) {
+                  <div class="p-2.5 rounded-xl bg-slate-900 border border-slate-800 text-xs space-y-1">
+                    <div class="font-mono text-amber-300 font-bold">
+                      КОГДА аномалия #{{ r.topic }} → ЧТО опубликовать:
+                    </div>
+                    <div class="font-bold text-white">«{{ r.template.title }}» (+{{ r.template.reward }})</div>
+                  </div>
+                } @empty {
+                  <div class="text-xs text-slate-500">Правила авто-реакций не заданы.</div>
+                }
+              </div>
+
+              <div class="p-4 rounded-2xl bg-slate-950 border-2 border-slate-800 space-y-2">
+                <div class="flex items-center justify-between">
+                  <h4 class="text-xs font-black uppercase text-emerald-300">
+                    👥 Участники базы (Participants)
+                  </h4>
+                  <button
+                    type="button"
+                    (click)="store.stationActiveCharacter(detail.base.id)"
+                    class="px-2.5 py-1 rounded-lg bg-emerald-400 text-slate-950 font-black text-[11px] cursor-pointer"
+                  >
+                    + Оставить {{ store.activeCharacter()?.name }}
+                  </button>
+                </div>
+                @for (p of detail.participants; track p.characterId) {
+                  <div class="px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-800 flex items-center justify-between text-xs">
+                    <span>
+                      {{ p.character?.emoji }} <strong>{{ p.character?.name }}</strong>
+                      <span class="text-[10px] font-mono text-slate-400 ml-1">({{ p.source }})</span>
+                    </span>
+                    <button
+                      type="button"
+                      (click)="store.recallCharacter(p.characterId)"
+                      class="px-2 py-0.5 rounded bg-slate-800 hover:bg-amber-400 hover:text-slate-950 text-[10px] font-bold cursor-pointer"
+                    >
+                      Отозвать
+                    </button>
+                  </div>
+                } @empty {
+                  <div class="text-xs text-slate-500">На базе пока никто не оставлен.</div>
+                }
+              </div>
+            </div>
+          </div>
+        }
+      </div>
+
+      <!-- Modal Footer -->
+      <div class="px-5 py-3 bg-slate-950 border-t-2 border-slate-800 flex items-center justify-between">
+        <span class="text-xs text-slate-400 font-mono">
+          Позиция на карте: ({{ detail.base.x }}, {{ detail.base.y }}) · Ротаций в истории: {{ detail.rotations.length }}
+        </span>
+        <button
+          type="button"
+          (click)="close()"
+          class="px-4 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs cursor-pointer"
+        >
+          Готово
+        </button>
+      </div>
+    </div>
+  </div>
+}

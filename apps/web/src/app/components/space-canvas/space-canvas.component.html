@@ -1,0 +1,141 @@
+<div
+  (wheel)="onWheel($event)"
+  (mousedown)="onCanvasMouseDown($event)"
+  class="relative w-full h-full overflow-hidden space-grid-backdrop select-none"
+  [class]="isPanning() ? 'cursor-grabbing' : 'cursor-grab'"
+>
+  <!-- Top-Left Hub Radar Overlay -->
+  <div class="absolute top-3 left-3 z-20 flex items-center gap-2 flex-wrap pointer-events-auto">
+    <div class="px-3 py-1.5 rounded-2xl bg-slate-900 border-2 border-slate-950 shadow-cartoon flex items-center gap-2">
+      <span class="text-xs font-black text-amber-300">🛰️ Радар тем Хаба:</span>
+      @if (store.hubTopics().length > 0) {
+        @for (row of store.hubTopics().slice(0, 6); track row.key) {
+          <button
+            type="button"
+            (click)="store.pipeTopicFilter.set(row.key.slice(6))"
+            class="px-2 py-0.5 rounded-lg text-[11px] font-mono font-bold border cursor-pointer transition-colors"
+            [class]="
+              row.growth >= 3 && row.current >= 5
+                ? 'bg-rose-500 text-slate-950 border-slate-950 font-black'
+                : 'bg-slate-950 text-sky-300 border-slate-700 hover:border-amber-400'
+            "
+            [title]="'Событий за окно: ' + row.current + ' (рост x' + row.growth.toFixed(1) + ')'"
+          >
+            #{{ row.key.slice(6) }} ×{{ row.current }}
+          </button>
+        }
+      } @else {
+        <span class="text-xs text-slate-400">пока тихо</span>
+      }
+    </div>
+  </div>
+
+  <!-- Centered World Origin with Miro Pan & Scale Transform -->
+  <div class="absolute inset-0 flex items-center justify-center pointer-events-none">
+    <div
+      class="relative w-0 h-0 pointer-events-none transition-transform duration-75 ease-out"
+      [style.transform]="worldTransform()"
+    >
+      <!-- SVG Cosmic Impulse Lines connecting Hub (0,0) to each Base (x,y) -->
+      <svg
+        class="absolute -left-[1500px] -top-[1500px] w-[3000px] h-[3000px] pointer-events-none overflow-visible"
+        viewBox="-1500 -1500 3000 3000"
+      >
+        <circle
+          cx="0"
+          cy="0"
+          r="280"
+          fill="none"
+          stroke="rgba(148, 163, 184, 0.14)"
+          stroke-width="2"
+          stroke-dasharray="8 8"
+        />
+        <circle
+          cx="0"
+          cy="0"
+          r="460"
+          fill="none"
+          stroke="rgba(250, 204, 21, 0.12)"
+          stroke-width="2"
+          stroke-dasharray="10 10"
+        />
+        @for (base of store.mapBases(); track base.id) {
+          <line
+            x1="0"
+            y1="0"
+            [attr.x2]="baseX(base)"
+            [attr.y2]="baseY(base)"
+            [attr.stroke]="beamColor(base.tower)"
+            stroke-width="3"
+            stroke-dasharray="7 7"
+            stroke-opacity="0.55"
+          />
+        }
+      </svg>
+
+      <!-- Central Core Combinator Hub Orb at (0, 0) -->
+      <div
+        class="absolute -translate-x-1/2 -translate-y-1/2 pointer-events-auto"
+        style="left: 0px; top: 0px"
+      >
+        <div
+          class="hub-orb-pulse px-4 py-3 rounded-full bg-gradient-to-br from-amber-300 via-amber-400 to-orange-400 text-slate-950 border-4 border-slate-950 shadow-cartoon-lg flex flex-col items-center text-center"
+        >
+          <span class="text-xl leading-none">🌌</span>
+          <span class="text-[11px] font-black uppercase tracking-wider mt-0.5">Шина Космоса</span>
+          <span class="text-[10px] font-mono font-bold">
+            {{ store.hubMessagesCount() }} сообщ. · {{ store.mapBases().length }} баз
+          </span>
+        </div>
+      </div>
+
+      <!-- Atomic Base Cloud Cards positioned at (base.x, base.y) -->
+      @for (base of store.mapBases(); track base.id) {
+        <div
+          class="absolute -translate-x-1/2 -translate-y-full pointer-events-auto"
+          [style.left.px]="baseX(base)"
+          [style.top.px]="baseY(base)"
+        >
+          <app-base-cloud-card
+            [base]="base"
+            [detail]="store.baseDetails()[base.id]"
+            [compact]="isCompactZoom()"
+            (openInspect)="store.openBaseDetail($event)"
+            (startDrag)="onBaseDragStart(base, $event)"
+          />
+        </div>
+      }
+    </div>
+  </div>
+
+  <!-- Bottom-Left Miro Zoom & Navigation Controls -->
+  <div class="absolute bottom-4 left-4 z-20 flex items-center gap-1.5 bg-slate-900 border-2 border-slate-950 rounded-2xl p-1.5 shadow-cartoon pointer-events-auto">
+    <button
+      type="button"
+      (click)="zoomOut()"
+      class="w-7 h-7 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-black text-sm flex items-center justify-center cursor-pointer"
+      title="Отдалить карту"
+    >
+      −
+    </button>
+    <span class="px-2 font-mono text-xs font-bold text-amber-300 min-w-[48px] text-center">
+      {{ zoomPercent() }}%
+    </span>
+    <button
+      type="button"
+      (click)="zoomIn()"
+      class="w-7 h-7 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-black text-sm flex items-center justify-center cursor-pointer"
+      title="Приблизить карту"
+    >
+      +
+    </button>
+    <button
+      type="button"
+      (click)="resetView()"
+      class="px-2.5 py-1 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-xs border border-slate-950 cursor-pointer"
+      title="Центрировать космос и вписать базы"
+    >
+      🎯 Вписать космос
+    </button>
+  </div>
+</div>

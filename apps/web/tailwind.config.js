@@ -1,0 +1,14 @@
+/** @type {import('tailwindcss').Config} */
+module.exports = {
+  content: ['./src/**/*.{html,ts}'],
+  theme: {
+    extend: {
+      boxShadow: {
+        cartoon: '4px 4px 0px 0px rgba(15, 23, 42, 0.92)',
+        'cartoon-lg': '6px 6px 0px 0px rgba(15, 23, 42, 0.95)',
+        'cartoon-sm': '2px 2px 0px 0px rgba(15, 23, 42, 0.9)',
+      },
+    },
+  },
+  plugins: [],
+};
