@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, output, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import {
   AssignmentItem,
   BaseDetailView,
@@ -10,6 +11,7 @@ import { SpaceStoreService } from '../../core/services/space-store.service';
 @Component({
   selector: 'app-base-cloud-card',
   standalone: true,
+  imports: [RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './base-cloud-card.component.html',
 })
@@ -85,13 +87,13 @@ export class BaseCloudCardComponent {
   cardBorderClass(): string {
     switch (this.base().tower) {
       case 'AIR':
-        return 'border-sky-400 bg-slate-900';
+        return 'border-sky-400 bg-tile text-text-main';
       case 'EARTH':
-        return 'border-lime-400 bg-slate-900';
+        return 'border-lime-500 bg-tile text-text-main';
       case 'WATER':
-        return 'border-blue-400 bg-slate-900';
+        return 'border-blue-500 bg-tile text-text-main';
       case 'FIRE':
-        return 'border-orange-400 bg-slate-900';
+        return 'border-orange-500 bg-tile text-text-main';
     }
   }
 

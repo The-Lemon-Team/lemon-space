@@ -1,0 +1,119 @@
+@if (task(); as item) {
+  <div
+    appModalOverlay
+    (overlayClose)="dismiss()"
+    aria-labelledby="task-detail-modal-title"
+    class="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4"
+  >
+    <div class="w-full max-w-2xl max-h-[88vh] flex flex-col rounded-2xl bg-panel border border-panel-border shadow-xl overflow-hidden thought-pop">
+      <header class="px-5 py-3.5 border-b border-panel-border flex items-center justify-between gap-3">
+        <div class="min-w-0">
+          <div class="flex items-center gap-2 text-[11px] font-mono text-text-muted">
+            <span>{{ item.key }}</span>
+            <span>·</span>
+            <span>{{ item.priority }}</span>
+          </div>
+          <h3 id="task-detail-modal-title" class="text-base font-black text-text-main truncate">
+            {{ item.title }}
+          </h3>
+        </div>
+        <button
+          type="button"
+          (click)="dismiss()"
+          class="w-7 h-7 rounded-lg bg-tile-subtle hover:bg-tile-muted border border-tile-border text-text-main text-xs font-bold cursor-pointer flex-shrink-0"
+          aria-label="Закрыть"
+        >
+          ✕
+        </button>
+      </header>
+
+      <div class="p-5 overflow-y-auto custom-scrollbar space-y-4">
+        <div class="flex items-center justify-between gap-2 flex-wrap">
+          <span class="text-xs font-bold text-text-secondary">Статус колонки:</span>
+          <select
+            [value]="item.status"
+            (change)="moveTaskStatus.emit({ taskId: item.id, status: $any($event.target).value })"
+            class="h-8 px-2.5 rounded-lg bg-control border border-control-border text-xs font-mono text-text-main"
+          >
+            @for (col of boardColumns(); track col.id) {
+              <option [value]="col.id">{{ col.title }}</option>
+            }
+          </select>
+        </div>
+
+        @if (item.description) {
+          <p class="text-xs text-text-secondary whitespace-pre-wrap leading-relaxed p-3 rounded-xl bg-tile-subtle border border-tile-border">
+            {{ item.description }}
+          </p>
+        }
+
+        @if (item.todoItems.length > 0) {
+          <div class="space-y-1.5">
+            <h4 class="text-xs font-black text-text-main uppercase">Чеклист</h4>
+            @for (todo of item.todoItems; track todo.id) {
+              <label class="flex items-center gap-2 p-2 rounded-lg bg-tile-subtle border border-tile-border text-xs cursor-pointer">
+                <input
+                  type="checkbox"
+                  [checked]="todo.completed"
+                  (change)="toggleTodo.emit({ taskId: item.id, todoId: todo.id })"
+                  class="rounded"
+                />
+                <span [class]="todo.completed ? 'line-through text-text-muted' : 'text-text-main'">
+                  {{ todo.title }}
+                </span>
+              </label>
+            }
+          </div>
+        }
+
+        <div class="space-y-2 pt-2 border-t border-panel-border">
+          <h4 class="text-xs font-black text-text-main uppercase">
+            Комментарии ({{ item.comments?.length ?? item.commentsCount ?? 0 }})
+          </h4>
+
+          @if (item.comments?.length) {
+            <div class="space-y-2 max-h-44 overflow-y-auto custom-scrollbar">
+              @for (c of item.comments; track c.id) {
+                <div class="p-2.5 rounded-lg bg-tile-subtle border border-tile-border text-xs space-y-1">
+                  <div class="flex items-center justify-between text-[10px] text-text-muted">
+                    <span class="font-bold text-text-main">{{ c.authorName }}</span>
+                    <span class="font-mono">{{ c.createdAt.slice(0, 16).replace('T', ' ') }}</span>
+                  </div>
+                  <p class="text-text-secondary whitespace-pre-wrap">{{ c.body }}</p>
+                </div>
+              }
+            </div>
+          }
+
+          <form (ngSubmit)="submitComment(item.id)" class="flex items-center gap-2">
+            <input
+              type="text"
+              [ngModel]="commentDraft()"
+              (ngModelChange)="commentDraft.set($event)"
+              name="commentDraft"
+              [placeholder]="'Комментарий от имени ' + activeHeroName() + '...'"
+              class="flex-1 h-9 px-3 rounded-lg bg-control border border-control-border text-xs text-text-main"
+            />
+            <button
+              type="submit"
+              [disabled]="!commentDraft().trim()"
+              class="px-3 py-1.5 rounded-lg bg-primary hover:bg-primary-hover disabled:opacity-50 text-on-primary text-xs font-bold cursor-pointer"
+            >
+              Написать
+            </button>
+          </form>
+        </div>
+      </div>
+
+      <footer class="px-5 py-3 border-t border-panel-border flex justify-end">
+        <button
+          type="button"
+          (click)="dismiss()"
+          class="px-3.5 py-1.5 rounded-lg bg-tile-subtle hover:bg-tile-muted border border-tile-border text-xs font-bold text-text-main cursor-pointer"
+        >
+          Закрыть
+        </button>
+      </footer>
+    </div>
+  </div>
+}

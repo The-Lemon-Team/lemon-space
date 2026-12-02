@@ -24,10 +24,17 @@ export class ProfileModalComponent {
   readonly newBaseInterests = signal<string>('c++, воздух, статьи');
 
   closeProfile(): void {
+    this.newCharName.set('');
+    this.newCharEmoji.set('🦊');
+    this.newCharColor.set('#38bdf8');
     this.store.isProfileModalOpen.set(false);
   }
 
   closeNewBase(): void {
+    this.newBaseTower.set('AIR');
+    this.newBaseName.set('');
+    this.newBaseDesc.set('');
+    this.newBaseInterests.set('c++, воздух, статьи');
     this.store.isNewBaseModalOpen.set(false);
   }
 

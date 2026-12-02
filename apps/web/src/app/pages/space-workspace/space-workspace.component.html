@@ -1,0 +1,55 @@
+<div class="relative w-full h-full flex min-h-0 overflow-hidden">
+  <!-- Floating View Mode Switcher (Miro Canvas <-> Simple Tower List) -->
+  <div
+    class="absolute top-3 left-3 z-20 flex items-center gap-1.5 p-1 rounded-2xl bg-panel/95 backdrop-blur-sm border border-panel-border shadow-lg"
+  >
+    <button
+      type="button"
+      (click)="setViewMode('CANVAS')"
+      class="px-3 py-1.5 rounded-xl text-xs font-black cursor-pointer transition-colors"
+      [class]="
+        viewMode() === 'CANVAS'
+          ? 'bg-primary text-on-primary'
+          : 'bg-tile text-text-main border border-tile-border hover:bg-control'
+      "
+    >
+      🕸️ Miro Холст
+    </button>
+    <button
+      type="button"
+      (click)="setViewMode('LIST')"
+      class="px-3 py-1.5 rounded-xl text-xs font-black cursor-pointer transition-colors"
+      [class]="
+        viewMode() === 'LIST'
+          ? 'bg-primary text-on-primary'
+          : 'bg-tile text-text-main border border-tile-border hover:bg-control'
+      "
+    >
+      🗼 Список башен
+    </button>
+    <a
+      routerLink="/market"
+      class="px-2.5 py-1.5 rounded-xl text-xs font-bold text-primary hover:bg-primary-container transition-colors"
+    >
+      🏛️ Рынок
+    </a>
+  </div>
+
+  @if (viewMode() === 'CANVAS') {
+    <div class="flex-1 min-w-0 h-full">
+      <app-space-canvas />
+    </div>
+    <app-space-pipe />
+  } @else {
+    <div class="flex-1 min-w-0 h-full">
+      <app-tower-simple-list
+        [cards]="ws.market()?.towers ?? []"
+        [isLoading]="ws.isMarketLoading()"
+        [realm]="ws.realm()"
+        [marketError]="ws.marketError()"
+        (switchRealm)="onSwitchRealm($event)"
+        (refreshList)="ws.loadMarket()"
+      />
+    </div>
+  }
+</div>

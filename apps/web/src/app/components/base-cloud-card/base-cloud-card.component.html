@@ -3,24 +3,24 @@
   <div class="relative thought-pop w-80">
     @if (openTasks().length > 2) {
       <div
-        class="absolute inset-0 rounded-3xl bg-amber-300 border-2 border-slate-950 pointer-events-none -translate-x-2 translate-y-2.5 -rotate-2 -z-20 transition-transform duration-150 group-hover:-translate-x-3 group-hover:translate-y-3.5"
+        class="absolute inset-0 rounded-3xl bg-amber-300/80 border-2 border-tile-border pointer-events-none -translate-x-2 translate-y-2.5 -rotate-2 -z-20 transition-transform duration-150 group-hover:-translate-x-3 group-hover:translate-y-3.5"
       ></div>
     }
     @if (openTasks().length > 1) {
       <div
-        class="absolute inset-0 rounded-3xl bg-slate-800 border-2 border-slate-950 pointer-events-none translate-x-2 translate-y-1.5 rotate-2 -z-10 transition-transform duration-150 group-hover:translate-x-3 group-hover:translate-y-2.5"
+        class="absolute inset-0 rounded-3xl bg-tile-muted border-2 border-tile-border pointer-events-none translate-x-2 translate-y-1.5 rotate-2 -z-10 transition-transform duration-150 group-hover:translate-x-3 group-hover:translate-y-2.5"
       ></div>
     }
 
     <div
       (click)="openInspect.emit(base().id)"
-      class="relative rounded-3xl border-2 shadow-cartoon-lg overflow-hidden transition-transform duration-150 group-hover:-translate-y-0.5 cursor-pointer"
+      class="relative rounded-3xl border-2 shadow-lg overflow-hidden transition-transform duration-150 group-hover:-translate-y-0.5 cursor-pointer"
       [class]="cardBorderClass()"
     >
       <!-- Top Drag Handle & Cartoon SVG Vector Header -->
       <div
         (mousedown)="startDrag.emit($event)"
-        class="px-3.5 py-2.5 border-b-2 border-slate-950 flex items-center justify-between gap-2 cursor-grab active:cursor-grabbing"
+        class="px-3.5 py-2.5 border-b border-tile-border flex items-center justify-between gap-2 cursor-grab active:cursor-grabbing"
         [class]="headerBannerClass()"
         title="Потяните, чтобы переместить базу по карте Космоса"
       >
@@ -59,10 +59,10 @@
 
           <div class="min-w-0">
             <div class="flex items-center gap-1.5">
-              <span class="text-[10px] font-mono uppercase px-1.5 py-0.5 rounded-md bg-slate-950 text-amber-300 font-bold">
+              <span class="text-[10px] font-mono uppercase px-1.5 py-0.5 rounded-md bg-slate-950/85 text-amber-300 font-bold">
                 {{ base().emoji }} {{ base().towerName }}
               </span>
-              <span class="text-[10px] font-mono px-1.5 py-0.5 rounded-md bg-slate-950 text-slate-200 font-bold">
+              <span class="text-[10px] font-mono px-1.5 py-0.5 rounded-md bg-slate-950/85 text-slate-200 font-bold">
                 {{ base().currency.symbol }} {{ base().currency.name }}
               </span>
             </div>
@@ -70,11 +70,10 @@
           </div>
         </div>
 
-        <!-- Stack Paginator (Timelines 30-min cluster style) -->
         @if (openTasks().length > 0) {
           <div
             (click)="$event.stopPropagation()"
-            class="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full bg-slate-950 text-amber-300 font-mono text-[10px] font-black border border-amber-400 flex-shrink-0"
+            class="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full bg-slate-950/90 text-amber-300 font-mono text-[10px] font-black border border-amber-400 flex-shrink-0"
             title="Листать стопку активных заданий базы"
           >
             <button
@@ -99,37 +98,35 @@
       @if (!compact()) {
         <div class="p-3 space-y-2.5">
           <!-- Subscribed Topics & Live Counters -->
-          <div class="flex items-center justify-between gap-1 flex-wrap">
-            <div class="flex items-center gap-1 flex-wrap">
-              <span class="text-[10px] font-mono text-slate-400">Антенна:</span>
-              @for (topic of base().interests; track topic) {
-                <span
-                  class="px-1.5 py-0.5 rounded-lg text-[10px] font-mono font-bold border border-slate-700 bg-slate-950 text-sky-300"
-                >
-                  #{{ topic }}
-                  @if (topicCount(topic) > 0) {
-                    <span class="ml-0.5 px-1 rounded bg-amber-400 text-slate-950 font-black">
-                      {{ topicCount(topic) }}
-                    </span>
-                  }
-                </span>
-              }
-            </div>
+          <div class="flex items-center gap-1 flex-wrap">
+            <span class="text-[10px] font-mono text-text-muted">Антенна:</span>
+            @for (topic of base().interests; track topic) {
+              <span
+                class="px-1.5 py-0.5 rounded-lg text-[10px] font-mono font-bold border border-tile-border bg-tile-subtle text-info"
+              >
+                #{{ topic }}
+                @if (topicCount(topic) > 0) {
+                  <span class="ml-0.5 px-1 rounded bg-primary text-on-primary font-black">
+                    {{ topicCount(topic) }}
+                  </span>
+                }
+              </span>
+            }
           </div>
 
           <!-- Active Task Card inside the Base Cloud Bubble -->
           @if (currentTask(); as task) {
             <div
               (click)="$event.stopPropagation()"
-              class="p-2.5 rounded-2xl bg-slate-950 border-2 border-slate-800 space-y-1.5"
+              class="p-2.5 rounded-2xl bg-tile-subtle border border-tile-border space-y-1.5"
             >
               <div class="flex items-center justify-between gap-1">
                 <span
                   class="px-1.5 py-0.5 rounded-md text-[10px] font-mono font-black"
                   [class]="
                     task.kind === 'ORDER'
-                      ? 'bg-violet-400 text-slate-950'
-                      : 'bg-emerald-400 text-slate-950'
+                      ? 'bg-violet-500/20 text-violet-400 border border-violet-500/30'
+                      : 'bg-success/15 text-success border border-success/30'
                   "
                 >
                   {{ task.kind === 'ORDER' ? 'ЛОТ-ЗАКАЗ' : 'ДЕЙЛИК' }}
@@ -137,29 +134,29 @@
                     · слоты {{ task.occupied ?? 0 }}/{{ task.slots }}
                   }
                 </span>
-                <span class="text-xs font-mono font-black text-amber-300">
+                <span class="text-xs font-mono font-black text-primary">
                   +{{ task.reward }} {{ base().currency.symbol }}
                 </span>
               </div>
 
-              <div class="text-xs font-bold text-white leading-snug">
+              <div class="text-xs font-bold text-text-main leading-snug">
                 {{ task.title }}
               </div>
               @if (task.description) {
-                <p class="text-[11px] text-slate-400 line-clamp-2 leading-tight">
+                <p class="text-[11px] text-text-secondary line-clamp-2 leading-tight">
                   {{ task.description }}
                 </p>
               }
 
               <div class="pt-1 flex items-center justify-between gap-1.5">
                 @if (currentTaskAssignment(); as myAssign) {
-                  <span class="text-[10px] font-mono text-emerald-300 font-bold">
+                  <span class="text-[10px] font-mono text-success font-bold">
                     ✓ Закреплено за вами
                   </span>
                   <button
                     type="button"
                     (click)="onSubmitClick(myAssign.id, $event)"
-                    class="px-2.5 py-1 rounded-xl bg-emerald-400 hover:bg-emerald-300 text-slate-950 font-black text-[11px] border border-slate-950 shadow-cartoon-sm cursor-pointer"
+                    class="px-2.5 py-1 rounded-xl bg-success text-white font-black text-[11px] cursor-pointer"
                   >
                     Сдать (+{{ task.reward }} {{ base().currency.symbol }})
                   </button>
@@ -167,7 +164,7 @@
                   <button
                     type="button"
                     (click)="onClaimClick(task.id, $event)"
-                    class="w-full py-1.5 px-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-[11px] border border-slate-950 shadow-cartoon-sm transition-transform active:scale-95 cursor-pointer"
+                    class="w-full py-1.5 px-2.5 rounded-xl bg-primary hover:bg-primary-hover text-on-primary font-black text-[11px] transition-transform active:scale-95 cursor-pointer"
                   >
                     📌 Закрепить за {{ store.activeCharacter()?.emoji }} {{ store.activeCharacter()?.name }}
                   </button>
@@ -175,21 +172,21 @@
               </div>
             </div>
           } @else {
-            <div class="p-2.5 rounded-2xl bg-slate-950 border border-slate-800 text-center text-[11px] text-slate-400">
-              Все задания выполнены — откройте базу, чтобы запустить новую ротацию
+            <div class="p-2.5 rounded-2xl bg-tile-subtle border border-tile-border text-center text-[11px] text-text-muted">
+              Все задания выполнены — откройте штаб или страницу башни
             </div>
           }
 
           <!-- Participants Strip + Footer Controls -->
-          <div class="pt-1 border-t border-slate-800 flex items-center justify-between gap-2">
+          <div class="pt-1 border-t border-tile-border flex items-center justify-between gap-2">
             <div class="flex items-center gap-1 min-w-0">
-              <span class="text-[10px] font-mono text-slate-400">Участники:</span>
+              <span class="text-[10px] font-mono text-text-muted">Участники:</span>
               @if (detail(); as d) {
                 @if (d.participants.length > 0) {
                   <div class="flex items-center gap-1">
                     @for (p of d.participants; track p.characterId) {
                       <span
-                        class="px-1.5 py-0.5 rounded-lg bg-slate-800 border border-slate-700 text-[10px] font-bold text-amber-200"
+                        class="px-1.5 py-0.5 rounded-lg bg-tile-subtle border border-tile-border text-[10px] font-bold text-text-main"
                         [title]="'Оставлен на базе (' + p.source + ')'"
                       >
                         {{ p.character?.emoji }} {{ p.character?.name }}
@@ -197,7 +194,7 @@
                     }
                   </div>
                 } @else {
-                  <span class="text-[10px] text-slate-500">нет</span>
+                  <span class="text-[10px] text-text-dim">нет</span>
                 }
               }
             </div>
@@ -206,22 +203,29 @@
               <button
                 type="button"
                 (click)="onStationClick($event)"
-                class="px-2 py-0.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-[10px] font-bold text-slate-200 border border-slate-700 cursor-pointer"
+                class="px-2 py-0.5 rounded-lg bg-tile-subtle hover:bg-tile-muted text-[10px] font-bold text-text-main border border-tile-border cursor-pointer"
                 title="Оставить активного персонажа участником этой базы"
               >
-                + Оставить героя
+                + Герой
               </button>
+              <a
+                [routerLink]="['/towers', base().tower.toLowerCase()]"
+                (click)="$event.stopPropagation()"
+                class="px-2 py-0.5 rounded-lg bg-primary text-on-primary text-[10px] font-black cursor-pointer"
+              >
+                Башня ›
+              </a>
               <button
                 type="button"
                 (click)="openInspect.emit(base().id); $event.stopPropagation()"
-                class="px-2 py-0.5 rounded-lg bg-sky-400 hover:bg-sky-300 text-slate-950 text-[10px] font-black cursor-pointer"
+                class="px-2 py-0.5 rounded-lg bg-info/20 text-info border border-info/30 text-[10px] font-black cursor-pointer"
               >
                 Штаб ›
               </button>
             </div>
           </div>
 
-          <!-- Stack Dots (like Lemon Timelines cluster dot indicators) -->
+          <!-- Stack Dots -->
           @if (openTasks().length > 1) {
             <div class="flex items-center justify-center gap-1 pt-0.5" (click)="$event.stopPropagation()">
               @for (item of openTasks(); track item.id; let dotIdx = $index) {
@@ -229,7 +233,7 @@
                   type="button"
                   (click)="setTaskIndex(dotIdx, $event)"
                   class="h-1.5 rounded-full transition-all cursor-pointer"
-                  [class]="dotIdx === activeTaskIndex() ? 'w-4 bg-amber-400' : 'w-1.5 bg-slate-700 hover:bg-slate-500'"
+                  [class]="dotIdx === activeTaskIndex() ? 'w-4 bg-primary' : 'w-1.5 bg-tile-muted hover:bg-text-muted'"
                   [title]="item.title"
                 ></button>
               }
@@ -239,21 +243,21 @@
       }
     </div>
 
-    <!-- Triangular Bottom Tail (Timelines cloud pointer) -->
+    <!-- Triangular Bottom Tail -->
     <div
-      class="mx-auto -mt-1.5 w-3.5 h-3.5 bg-slate-900 rotate-45 border-b-2 border-r-2 border-slate-950 pointer-events-none"
+      class="mx-auto -mt-1.5 w-3.5 h-3.5 bg-tile rotate-45 border-b-2 border-r-2 border-tile-border pointer-events-none"
     ></div>
   </div>
 
   <!-- 2. VERTICAL CANDLESTICK STEM -->
   <div
-    class="w-2 h-8 rounded-full border border-slate-950 shadow-cartoon-sm pointer-events-none transition-transform duration-150 group-hover:scale-x-125"
+    class="w-2 h-8 rounded-full border border-tile-border pointer-events-none transition-transform duration-150 group-hover:scale-x-125"
     [class]="stemClass()"
   ></div>
 
   <!-- 3. BASE PIN ON THE COSMIC STAND -->
   <div
-    class="px-2.5 py-0.5 rounded-full bg-slate-950 border-2 border-amber-400 text-[10px] font-mono font-bold text-amber-300 shadow-cartoon-sm"
+    class="px-2.5 py-0.5 rounded-full bg-panel border border-panel-border text-[10px] font-mono font-bold text-primary shadow-sm"
   >
     {{ base().emoji }} ({{ base().x }}, {{ base().y }})
   </div>

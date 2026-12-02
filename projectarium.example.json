@@ -1,0 +1,30 @@
+{
+  "$schema": "https://raw.githubusercontent.com/The-Lemon-Team/lemon-projectarium/master/schemas/projectarium.schema.json",
+  "projectName": "Lemon Space",
+  "projectSlug": "lemon-space",
+  "neuronWorkspace": "workspace.lemon-space",
+  "ports": {
+    "web": 4240,
+    "api": 3040
+  },
+  "environment": "development",
+  "networkMode": "local",
+  "apps": [
+    {
+      "appName": "Lemon Space API",
+      "port": 3040,
+      "healthUrl": "http://localhost:3040/api/space/health",
+      "framework": "NestJS + Core Combinator + Aggregator BFF",
+      "role": "api",
+      "description": "Tower Pages BFF, Space Kernel, Open Tasks & Seasons Feed Sync"
+    },
+    {
+      "appName": "Lemon Space Web UI",
+      "port": 4240,
+      "healthUrl": "http://localhost:4240/",
+      "framework": "Angular 18 Standalone + Tailwind CSS + @lemon/themes",
+      "role": "web",
+      "description": "Space Canvas, Individual Tower Workspaces & Tasks Market"
+    }
+  ]
+}

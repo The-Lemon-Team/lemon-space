@@ -1,0 +1,106 @@
+<section class="platform-tile p-4 sm:p-5 space-y-4">
+  <div class="flex items-center justify-between gap-3 flex-wrap">
+    <div>
+      <div class="flex items-center gap-2">
+        <h3 class="text-base font-black text-text-main">📋 Доска задач башни</h3>
+        <span class="px-2 py-0.5 rounded-md font-mono text-[11px] bg-tile-subtle border border-tile-border text-text-secondary">
+          {{ tower().tasksBoardId }}
+        </span>
+        <span
+          class="font-mono text-[10px]"
+          [class]="upstream()?.connected ? 'text-success' : 'text-text-muted'"
+        >
+          {{ upstream()?.connected ? '● :3030 online' : '○ offline' }}
+        </span>
+      </div>
+      <p class="text-xs text-text-secondary mt-0.5">
+        Задачи из <span class="font-mono">lemon-tasks</span>: перемещайте по колонкам, отмечайте чеклисты и открывайте обсуждение.
+      </p>
+    </div>
+
+    <div class="flex items-center gap-2">
+      <button
+        type="button"
+        (click)="createTaskClicked.emit()"
+        class="px-3 py-1.5 rounded-xl bg-tile-subtle hover:bg-tile-muted border border-tile-border text-xs font-bold text-text-main cursor-pointer"
+      >
+        + Задача на доску
+      </button>
+      <a
+        [href]="tasksWebUrl() + '/boards/' + tower().tasksBoardId"
+        target="_blank"
+        rel="noopener"
+        class="px-3 py-1.5 rounded-xl bg-tile-subtle hover:bg-tile-muted border border-tile-border text-xs font-bold text-link"
+      >
+        Открыть в Lemon Tasks ↗
+      </a>
+    </div>
+  </div>
+
+  <!-- Kanban Columns -->
+  <div class="grid grid-cols-1 md:grid-cols-3 xl:grid-cols-5 gap-3">
+    @for (col of activeColumns(); track col.id) {
+      @let colTasks = tasksInColumn(col.id);
+      <div class="rounded-xl bg-tile-subtle border border-tile-border p-2.5 flex flex-col gap-2 min-h-[180px]">
+        <div class="flex items-center justify-between px-1">
+          <span class="text-xs font-black text-text-main uppercase tracking-wide">{{ col.title }}</span>
+          <span class="px-1.5 py-0.5 rounded-full text-[10px] font-mono bg-tile border border-tile-border text-text-secondary">
+            {{ colTasks.length }}
+          </span>
+        </div>
+
+        <div class="space-y-2 flex-1">
+          @for (task of colTasks; track task.id) {
+            <article
+              (click)="selectTask.emit(task)"
+              class="p-2.5 rounded-lg bg-tile hover:bg-control-hover border border-tile-border space-y-2 cursor-pointer transition-colors"
+            >
+              <div class="flex items-center justify-between gap-1">
+                <span class="text-[10px] font-mono text-text-muted">{{ task.key }}</span>
+                <span
+                  class="px-1.5 py-0.5 rounded border text-[9px] font-mono font-bold"
+                  [class]="priorityClass(task.priority)"
+                >
+                  {{ task.priority }}
+                </span>
+              </div>
+
+              <div class="text-xs font-bold text-text-main leading-snug">{{ task.title }}</div>
+
+              @if (task.todoItems.length > 0) {
+                <div class="text-[10px] font-mono text-text-secondary">
+                  ☑ {{ completedTodosCount(task) }}/{{ task.todoItems.length }}
+                </div>
+              }
+
+              @if (task.performers.length > 0) {
+                <div class="flex items-center gap-1 flex-wrap">
+                  @for (perf of task.performers; track perf.accountId) {
+                    <span class="px-1.5 py-0.5 rounded bg-tile-subtle border border-tile-border text-[10px] text-text-secondary">
+                      {{ perf.displayName || perf.actorId || perf.accountId }}
+                    </span>
+                  }
+                </div>
+              }
+
+              <div (click)="$event.stopPropagation()" class="pt-1 border-t border-tile-border">
+                <select
+                  [value]="task.status"
+                  (change)="moveTask.emit({ taskId: task.id, status: $any($event.target).value })"
+                  class="w-full h-6 px-1.5 rounded bg-control border border-control-border text-[10px] font-mono text-text-main cursor-pointer"
+                  aria-label="Статус задачи"
+                >
+                  @for (opt of activeColumns(); track opt.id) {
+                    <option [value]="opt.id">{{ opt.title }}</option>
+                  }
+                </select>
+              </div>
+            </article>
+          } @empty {
+            <div class="py-6 text-center text-[11px] text-text-dim">Пусто</div>
+          }
+        </div>
+      </div>
+    }
+  </div>
+</section>

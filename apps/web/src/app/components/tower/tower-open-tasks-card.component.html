@@ -1,0 +1,135 @@
+<section class="platform-tile p-4 sm:p-5 flex flex-col gap-4">
+  <!-- Header -->
+  <div class="flex items-start justify-between gap-3 flex-wrap">
+    <div>
+      <div class="flex items-center gap-2 flex-wrap">
+        <h3 class="text-base font-black text-text-main">📌 Открытые задачи</h3>
+        <span class="px-2 py-0.5 rounded-full text-[11px] font-mono font-bold bg-primary-container text-primary border border-primary-border">
+          {{ filteredTasks().length }}
+        </span>
+        <span class="px-2 py-0.5 rounded-full text-[10px] font-mono bg-success/10 text-success border border-success/30">
+          Открыто для всех
+        </span>
+      </div>
+      <p class="text-xs text-text-secondary mt-0.5">
+        Любой участник может подключиться и взять открытую задачу в работу как <span class="font-bold text-text-main">{{ activeHeroLabel() }}</span>.
+      </p>
+    </div>
+
+    <button
+      type="button"
+      (click)="createOpenTask.emit()"
+      class="px-3 py-1.5 rounded-xl bg-primary hover:bg-primary-hover text-on-primary text-xs font-bold cursor-pointer transition-colors"
+    >
+      + Открытая задача
+    </button>
+  </div>
+
+  <!-- Filter Bar -->
+  <div class="flex items-center justify-between gap-2 flex-wrap">
+    <div class="flex items-center gap-1 flex-wrap">
+      @for (f of ['ALL', 'TASKS', 'ECONOMY', 'SPACE_KERNEL']; track f) {
+        <button
+          type="button"
+          (click)="sourceFilter.set($any(f))"
+          class="px-2.5 py-1 rounded-lg border text-[11px] font-bold cursor-pointer transition-colors"
+          [class]="
+            sourceFilter() === f
+              ? 'bg-primary text-on-primary border-primary'
+              : 'bg-tile-subtle hover:bg-tile-muted border-tile-border text-text-secondary'
+          "
+        >
+          {{ f === 'ALL' ? 'Все' : f === 'TASKS' ? 'Доска' : f === 'ECONOMY' ? 'Баунти' : 'Квесты' }}
+        </button>
+      }
+    </div>
+
+    <input
+      type="search"
+      [value]="searchQuery()"
+      (input)="searchQuery.set($any($event.target).value)"
+      placeholder="Поиск по названию или #тегу..."
+      class="compact-input w-full sm:w-56"
+    />
+  </div>
+
+  <!-- Open Tasks Grid -->
+  @if (filteredTasks().length > 0) {
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+      @for (task of filteredTasks(); track task.source + ':' + task.id) {
+        <article class="p-3.5 rounded-xl bg-tile-subtle border border-tile-border flex flex-col justify-between gap-3">
+          <div class="space-y-2">
+            <div class="flex items-center justify-between gap-2 flex-wrap">
+              <div class="flex items-center gap-1.5">
+                <span
+                  class="px-1.5 py-0.5 rounded-md border text-[10px] font-mono font-bold"
+                  [class]="sourceBadgeClass(task.source)"
+                >
+                  {{ sourceBadgeLabel(task.source) }}
+                </span>
+                @if (task.key) {
+                  <span class="text-[10px] font-mono text-text-muted">{{ task.key }}</span>
+                }
+              </div>
+
+              @if (task.rewardAmount) {
+                <span class="text-xs font-mono font-black text-primary">
+                  +{{ task.rewardAmount }} {{ task.currency || tower().defaultCurrency.code }}
+                </span>
+              } @else {
+                <span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-tile border border-tile-border text-text-secondary">
+                  {{ task.priority }}
+                </span>
+              }
+            </div>
+
+            <h4 class="text-sm font-bold text-text-main leading-snug">{{ task.title }}</h4>
+            @if (task.description) {
+              <p class="text-xs text-text-secondary line-clamp-2 leading-relaxed">{{ task.description }}</p>
+            }
+
+            @if (task.todoTotal > 0) {
+              <div class="flex items-center gap-2 text-[10px] font-mono text-text-muted">
+                <div class="flex-1 h-1.5 rounded-full bg-tile overflow-hidden border border-tile-border">
+                  <div
+                    class="h-full bg-success"
+                    [style.width.%]="(task.todoCompleted / task.todoTotal) * 100"
+                  ></div>
+                </div>
+                <span>{{ task.todoCompleted }}/{{ task.todoTotal }} шагов</span>
+              </div>
+            }
+          </div>
+
+          <div class="flex items-center justify-between gap-2 pt-2 border-t border-tile-border">
+            <div class="flex items-center gap-1 flex-wrap min-w-0">
+              @for (tag of task.tags.slice(0, 3); track tag) {
+                <span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-tile border border-tile-border text-text-muted">
+                  #{{ tag }}
+                </span>
+              }
+              @if (task.performerActorIds.length > 0) {
+                <span class="text-[10px] font-mono text-text-secondary">
+                  · {{ task.performerActorIds.length }} уч.
+                </span>
+              }
+            </div>
+
+            <button
+              type="button"
+              [disabled]="isSubmitting()"
+              (click)="joinTask.emit(task)"
+              class="px-2.5 py-1 rounded-lg bg-primary hover:bg-primary-hover disabled:opacity-50 text-on-primary text-xs font-bold cursor-pointer transition-colors flex-shrink-0"
+            >
+              🤝 Подключиться
+            </button>
+          </div>
+        </article>
+      }
+    </div>
+  } @else {
+    <div class="p-6 rounded-xl bg-tile-subtle border border-dashed border-tile-border text-center text-xs text-text-muted">
+      Нет открытых задач по текущему фильтру. Нажмите «+ Открытая задача», чтобы опубликовать новое задание для всех.
+    </div>
+  }
+</section>

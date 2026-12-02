@@ -1,0 +1,131 @@
+@if (isOpen()) {
+  <div
+    appModalOverlay
+    (overlayClose)="dismiss()"
+    aria-labelledby="market-lot-modal-title"
+    class="fixed inset-0 z-50 bg-canvas/80 backdrop-blur-sm flex items-center justify-center p-4"
+  >
+    <div class="w-full max-w-lg rounded-2xl bg-panel border border-panel-border shadow-xl overflow-hidden text-text-main">
+      <header class="px-5 py-3.5 bg-tile-subtle border-b border-panel-border flex items-center justify-between">
+        <h3 id="market-lot-modal-title" class="text-base font-black text-text-main">
+          🏷️ Выставить новый лот на Рынок Башен
+        </h3>
+        <button
+          type="button"
+          (click)="dismiss()"
+          class="w-7 h-7 rounded-lg bg-control hover:bg-danger hover:text-on-primary border border-control-border text-text-main text-xs font-bold cursor-pointer"
+          aria-label="Закрыть"
+        >
+          ✕
+        </button>
+      </header>
+
+      <form (ngSubmit)="submit()" class="p-5 space-y-3">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div class="space-y-1">
+            <label class="text-xs font-bold text-text-secondary">Башня-эмитент</label>
+            <select
+              [ngModel]="towerElement()"
+              (ngModelChange)="onTowerChange($event)"
+              name="towerElement"
+              class="w-full h-9 px-2.5 rounded-lg bg-control border border-control-border text-xs text-text-main"
+            >
+              @for (t of towers; track t.element) {
+                <option [value]="t.element">{{ t.emoji }} {{ t.shortName }} ({{ t.defaultCurrency.code }})</option>
+              }
+            </select>
+          </div>
+
+          <div class="space-y-1">
+            <label class="text-xs font-bold text-text-secondary">Тип лота</label>
+            <select
+              [ngModel]="lotKind()"
+              (ngModelChange)="lotKind.set($event)"
+              name="lotKind"
+              class="w-full h-9 px-2.5 rounded-lg bg-control border border-control-border text-xs text-text-main"
+            >
+              <option value="ORDER">ORDER · Заказ на работу</option>
+              <option value="SERVICE">SERVICE · Услуга мастера</option>
+              <option value="ASSET_PACK">ASSET_PACK · Пакет ресурсов</option>
+              <option value="BOOST">BOOST · Ускорение / Бонус</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="space-y-1">
+          <label class="text-xs font-bold text-text-secondary">Название лота</label>
+          <input
+            type="text"
+            [ngModel]="lotTitle()"
+            (ngModelChange)="lotTitle.set($event)"
+            name="lotTitle"
+            required
+            placeholder="Например: Аудит edge-кейсов и сборка сцены"
+            class="w-full h-9 px-3 rounded-lg bg-control border border-control-border text-sm text-text-main placeholder:text-text-muted outline-none focus:border-primary"
+          />
+        </div>
+
+        <div class="space-y-1">
+          <label class="text-xs font-bold text-text-secondary">Описание и условия</label>
+          <textarea
+            rows="3"
+            [ngModel]="lotDesc()"
+            (ngModelChange)="lotDesc.set($event)"
+            name="lotDesc"
+            placeholder="Что входит в лот или заказ, ожидаемый результат..."
+            class="w-full p-2.5 rounded-lg bg-control border border-control-border text-xs text-text-main placeholder:text-text-muted outline-none focus:border-primary"
+          ></textarea>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div class="space-y-1">
+            <label class="text-xs font-bold text-text-secondary">Стоимость</label>
+            <input
+              type="number"
+              min="1"
+              [ngModel]="priceAmount()"
+              (ngModelChange)="priceAmount.set($event)"
+              name="priceAmount"
+              class="w-full h-9 px-2.5 rounded-lg bg-control border border-control-border text-xs font-mono text-text-main"
+            />
+          </div>
+
+          <div class="space-y-1">
+            <label class="text-xs font-bold text-text-secondary">Валюта</label>
+            <select
+              [ngModel]="currency()"
+              (ngModelChange)="currency.set($event)"
+              name="currency"
+              class="w-full h-9 px-2.5 rounded-lg bg-control border border-control-border text-xs font-mono text-text-main"
+            >
+              <option value="AP">AP (Ancient Point)</option>
+              <option value="GAP">GAP</option>
+              <option value="FP">FP</option>
+              <option value="CLAY">CLAY (Глина)</option>
+              <option value="DEW">DEW (Роса)</option>
+              <option value="EMBER">EMBER (Искра)</option>
+              <option value="BREEZE">BREEZE (Бриз)</option>
+            </select>
+          </div>
+        </div>
+
+        <footer class="pt-3 border-t border-panel-border flex items-center justify-end gap-2">
+          <button
+            type="button"
+            (click)="dismiss()"
+            class="px-3.5 py-1.5 rounded-xl bg-control hover:bg-control-hover border border-control-border text-xs font-bold text-text-main cursor-pointer"
+          >
+            Отмена
+          </button>
+          <button
+            type="submit"
+            [disabled]="isSubmitting() || !lotTitle().trim()"
+            class="px-4 py-1.5 rounded-xl bg-primary hover:bg-primary-hover text-on-primary text-xs font-black cursor-pointer disabled:opacity-50"
+          >
+            {{ isSubmitting() ? 'Публикация...' : 'Опубликовать лот' }}
+          </button>
+        </footer>
+      </form>
+    </div>
+  </div>
+}

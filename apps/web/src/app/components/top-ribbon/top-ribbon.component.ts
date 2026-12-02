@@ -1,22 +1,34 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { RouterLink, RouterLinkActive } from '@angular/router';
 import { CharacterView } from '../../core/models/space.models';
+import { TOWER_DIRECTORY } from '../../core/models/tower.models';
 import { SpaceStoreService } from '../../core/services/space-store.service';
+import { ThemeService } from '../../core/services/theme.service';
 
 @Component({
   selector: 'app-top-ribbon',
   standalone: true,
+  imports: [RouterLink, RouterLinkActive],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './top-ribbon.component.html',
 })
 export class TopRibbonComponent {
   readonly store = inject(SpaceStoreService);
+  readonly theme = inject(ThemeService);
+  readonly towers = TOWER_DIRECTORY;
+
+  readonly apiPortLabel = computed(() => {
+    const target = this.store.localBackendTarget();
+    const match = /:(\d+)$/.exec(target);
+    return match ? `API :${match[1]}` : 'LOCAL API';
+  });
 
   characterPillClass(ch: CharacterView): string {
     const active = this.store.activeCharacter()?.id === ch.id;
     if (active) {
       return 'bg-amber-400 text-slate-950 border-slate-950 shadow-cartoon-sm font-black';
     }
-    return 'bg-slate-800 text-slate-200 border-slate-700 hover:bg-slate-700 font-semibold';
+    return 'bg-tile-subtle text-text-main border-tile-border hover:bg-tile-muted font-semibold';
   }
 
   characterStateBadge(ch: CharacterView): string {

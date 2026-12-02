@@ -27,6 +27,14 @@ export class BaseDetailModalComponent {
   readonly newTaskTags = signal<string>('воздух, заказ');
 
   close(): void {
+    this.activeTab.set('TASKS');
+    this.stayAfterQuest.set(false);
+    this.newTaskTitle.set('');
+    this.newTaskDesc.set('');
+    this.newTaskKind.set('ORDER');
+    this.newTaskSlots.set(2);
+    this.newTaskReward.set(50);
+    this.newTaskTags.set('воздух, заказ');
     this.store.closeBaseDetail();
   }
 

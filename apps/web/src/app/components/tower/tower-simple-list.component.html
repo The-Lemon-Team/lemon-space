@@ -1,0 +1,142 @@
+<div class="h-full overflow-y-auto bg-canvas text-text-main">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 pt-16 pb-10 space-y-6">
+    <!-- Top Summary Strip -->
+    <div class="p-4 sm:p-5 rounded-3xl bg-panel border border-panel-border shadow-sm flex flex-wrap items-center justify-between gap-4">
+      <div class="space-y-1">
+        <div class="flex items-center gap-2 flex-wrap">
+          <span class="px-2.5 py-0.5 rounded-full bg-primary-container border border-primary-border text-primary text-[11px] font-black font-mono uppercase">
+            Простой вид · 5 Башен
+          </span>
+          <span class="text-xs text-text-muted font-mono">
+            Открытых задач: {{ totals().openTasks }} · На досках: {{ totals().boardTasks }} · Лотов: {{ totals().lots }}
+          </span>
+        </div>
+        <h2 class="text-lg sm:text-xl font-black text-text-main">
+          Навигатор башен и стихийных экономик Lemon
+        </h2>
+        <p class="text-xs text-text-secondary">
+          Единый вход в рабочие пространства башен: TimeLine, доска задач, казна, участники и Seasons лента.
+        </p>
+      </div>
+
+      <div class="flex items-center gap-2 flex-wrap">
+        <div class="flex items-center rounded-xl bg-tile p-1 border border-tile-border text-xs font-bold">
+          <button
+            type="button"
+            (click)="switchRealm.emit('live')"
+            class="px-2.5 py-1 rounded-lg cursor-pointer transition-colors"
+            [class]="realm() === 'live' ? 'bg-primary text-on-primary' : 'text-text-secondary hover:text-text-main'"
+          >
+            LIVE
+          </button>
+          <button
+            type="button"
+            (click)="switchRealm.emit('sandbox')"
+            class="px-2.5 py-1 rounded-lg cursor-pointer transition-colors"
+            [class]="realm() === 'sandbox' ? 'bg-primary text-on-primary' : 'text-text-secondary hover:text-text-main'"
+          >
+            SANDBOX
+          </button>
+        </div>
+
+        <button
+          type="button"
+          (click)="refreshList.emit()"
+          [disabled]="isLoading()"
+          class="px-3 py-1.5 rounded-xl bg-control hover:bg-control-hover border border-control-border text-xs font-bold text-text-main cursor-pointer disabled:opacity-50"
+        >
+          {{ isLoading() ? 'Обновление...' : '↻ Обновить' }}
+        </button>
+
+        <a
+          routerLink="/market"
+          class="px-3.5 py-1.5 rounded-xl bg-primary hover:bg-primary-hover text-on-primary text-xs font-black transition-colors"
+        >
+          🏛️ Рынок задач и лотов →
+        </a>
+      </div>
+    </div>
+
+    @if (marketError(); as err) {
+      <div class="px-4 py-3 rounded-2xl bg-warning/10 border border-warning/40 text-xs text-text-main">
+        <strong>Офлайн / резервный режим:</strong> {{ err }}. Показаны локальные данные ядра Space.
+      </div>
+    }
+
+    <!-- 5 Tower Cards Grid -->
+    <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+      @for (item of mergedCards(); track item.tower.element) {
+        <article class="rounded-3xl bg-panel border border-panel-border hover:border-tile-border-hover shadow-sm p-5 flex flex-col justify-between gap-4 transition-colors">
+          <div class="space-y-3">
+            <div class="flex items-start justify-between gap-3">
+              <div class="flex items-center gap-3 min-w-0">
+                <div
+                  class="w-12 h-12 rounded-2xl border flex items-center justify-center text-2xl flex-shrink-0"
+                  [class]="item.tower.accentClass"
+                >
+                  {{ item.tower.emoji }}
+                </div>
+                <div class="min-w-0">
+                  <h3 class="text-base font-black text-text-main leading-snug">{{ item.tower.title }}</h3>
+                  <div class="flex items-center gap-2 text-[11px] font-mono text-text-muted">
+                    <span>{{ item.tower.defaultCurrency.symbol }} {{ item.tower.defaultCurrency.code }}</span>
+                    <span>·</span>
+                    <span [class]="item.isOpen ? 'text-success' : 'text-warning'">
+                      {{ item.isOpen ? '● открыта' : '○ закрыта' }}
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              <span class="px-2 py-0.5 rounded-lg bg-tile border border-tile-border text-[10px] font-mono font-bold text-text-secondary flex-shrink-0">
+                {{ item.tower.element }}
+              </span>
+            </div>
+
+            <p class="text-xs text-text-secondary leading-relaxed">{{ item.tower.subtitle }}</p>
+
+            <!-- Metrics Grid -->
+            <div class="grid grid-cols-2 gap-2">
+              <div class="p-2.5 rounded-2xl bg-tile border border-tile-border">
+                <div class="text-[10px] font-mono text-text-muted">Казна / Всего</div>
+                <div class="text-sm font-mono font-black text-primary">
+                  {{ item.treasuryPrimary }} / {{ item.totalPrimary }} {{ item.tower.defaultCurrency.code }}
+                </div>
+                @if (item.apBalance > 0 && item.tower.defaultCurrency.code !== 'AP') {
+                  <div class="text-[10px] font-mono text-text-muted">+ {{ item.apBalance }} AP</div>
+                }
+              </div>
+
+              <div class="p-2.5 rounded-2xl bg-tile border border-tile-border">
+                <div class="text-[10px] font-mono text-text-muted">Открытые / Доска</div>
+                <div class="text-sm font-mono font-black text-text-main">
+                  {{ item.openTasksCount }} откр. · {{ item.boardTasksCount }} доска
+                </div>
+                <div class="text-[10px] font-mono text-text-muted">
+                  Участники: {{ item.participantsCount }} · Базы: {{ item.localBasesCount }}
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="pt-3 border-t border-panel-border flex items-center justify-between gap-2 flex-wrap">
+            <a
+              [routerLink]="['/towers', item.tower.slug]"
+              class="flex-1 text-center px-3.5 py-2 rounded-xl bg-primary hover:bg-primary-hover text-on-primary text-xs font-black transition-colors"
+            >
+              Открыть башню →
+            </a>
+            <a
+              [routerLink]="['/market']"
+              [queryParams]="{ tower: item.tower.element }"
+              class="px-3 py-2 rounded-xl bg-control hover:bg-control-hover border border-control-border text-xs font-bold text-text-main transition-colors"
+              title="Посмотреть задачи и лоты этой башни на рынке"
+            >
+              🏷️ {{ item.lotsCount }} лот.
+            </a>
+          </div>
+        </article>
+      }
+    </div>
+  </div>
+</div>

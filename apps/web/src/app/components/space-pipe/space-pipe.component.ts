@@ -75,11 +75,11 @@ export class SpacePipeComponent {
   bubbleClass(item: SignalItem): string {
     switch (item.kind) {
       case 'ANOMALY':
-        return 'bg-rose-950 border-rose-400 text-rose-100';
+        return 'bg-danger/10 border-danger/50 text-text-main';
       case 'EVENT':
-        return 'bg-slate-900 border-sky-400 text-slate-100';
+        return 'bg-tile border-info/50 text-text-main';
       case 'MESSAGE':
-        return 'bg-amber-950 border-amber-400 text-amber-50';
+        return 'bg-primary-container border-primary-border text-text-main';
     }
   }
 }

@@ -1,0 +1,78 @@
+<section class="platform-tile p-4 sm:p-5 flex flex-col gap-3">
+  <div class="flex items-center justify-between gap-2 flex-wrap">
+    <div>
+      <div class="flex items-center gap-2">
+        <h3 class="text-base font-black text-text-main">🌊 История ленты (Seasons)</h3>
+        <span class="px-2 py-0.5 rounded-md font-mono text-[10px] bg-tile-subtle border border-tile-border text-text-secondary">
+          {{ tower().seasonsFeedSlug }}
+        </span>
+        <span
+          class="font-mono text-[10px]"
+          [class]="upstream()?.connected ? 'text-success' : 'text-text-muted'"
+        >
+          {{ upstream()?.connected ? '● :3001 online' : '○ offline' }}
+        </span>
+      </div>
+      <p class="text-xs text-text-secondary mt-0.5">
+        Синхронизация истории башни через <span class="font-mono">&#64;lemon/seasons-neurons</span> (<span class="font-mono">FeedNeuron</span> + <span class="font-mono">SeasonsSseBus</span>).
+      </p>
+    </div>
+
+    <button
+      type="button"
+      [disabled]="isSyncing()"
+      (click)="syncFeed.emit()"
+      class="px-3 py-1.5 rounded-xl bg-tile-subtle hover:bg-tile-muted disabled:opacity-50 border border-tile-border text-xs font-bold text-text-main cursor-pointer"
+    >
+      {{ isSyncing() ? 'Синхронизация...' : '🔄 Синхронизировать' }}
+    </button>
+  </div>
+
+  @if (feedHistory(); as fh) {
+    <div class="flex items-center justify-between text-[11px] font-mono text-text-muted px-1">
+      <span>Поток: {{ fh.streamSlug }} / {{ fh.feedSlug }}</span>
+      <span>Записей: {{ fh.total }}</span>
+    </div>
+
+    @if (fh.items.length > 0) {
+      <div class="space-y-2 max-h-96 overflow-y-auto custom-scrollbar pr-1">
+        @for (item of fh.items; track item.id) {
+          <article class="p-3 rounded-xl bg-tile-subtle border border-tile-border space-y-1.5">
+            <div class="flex items-center justify-between gap-2 text-[11px]">
+              <div class="flex items-center gap-1.5">
+                <span class="px-1.5 py-0.5 rounded bg-tile border border-tile-border font-mono text-[9px] font-bold text-primary">
+                  {{ item.type }}
+                </span>
+                @if (item.author) {
+                  <span class="font-bold text-text-main">{{ item.author }}</span>
+                }
+              </div>
+              <span class="font-mono text-[10px] text-text-muted">
+                {{ (item.startDate || item.createdAt || '').slice(0, 16).replace('T', ' ') }}
+              </span>
+            </div>
+
+            <div class="text-xs font-black text-text-main">{{ item.title }}</div>
+            @if (item.content && item.content !== item.title) {
+              <p class="text-xs text-text-secondary line-clamp-3 leading-relaxed">{{ item.content }}</p>
+            }
+
+            @if (item.tags.length > 0) {
+              <div class="flex items-center gap-1 flex-wrap">
+                @for (tag of item.tags.slice(0, 4); track tag) {
+                  <span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-tile border border-tile-border text-text-muted">
+                    #{{ tag }}
+                  </span>
+                }
+              </div>
+            }
+          </article>
+        }
+      </div>
+    } @else {
+      <div class="p-5 rounded-xl bg-tile-subtle border border-dashed border-tile-border text-xs text-text-muted text-center">
+        {{ fh.connected ? 'Лента Seasons пока пуста — нажмите «Синхронизировать», чтобы отправить текущие события башни.' : 'Lemon Seasons (:3001) сейчас недоступен; подключите сервис для синхронизации истории.' }}
+      </div>
+    }
+  }
+</section>

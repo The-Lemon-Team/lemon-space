@@ -1,0 +1,71 @@
+<section class="platform-tile p-4 space-y-3">
+  <div class="flex items-center justify-between gap-2">
+    <h3 class="text-base font-black text-text-main">
+      👥 Участники
+      <span class="ml-1 text-xs font-mono text-text-muted">({{ participants().length }})</span>
+    </h3>
+
+    @if (canStationLocally()) {
+      <button
+        type="button"
+        (click)="stationHeroClicked.emit()"
+        class="px-2.5 py-1 rounded-lg bg-tile-subtle hover:bg-tile-muted border border-tile-border text-[11px] font-bold text-text-main cursor-pointer"
+        [title]="'Оставить героя ' + (activeHeroName() || '') + ' на базе'"
+      >
+        + Оставить героя
+      </button>
+    }
+  </div>
+
+  @if (participants().length > 0) {
+    <div class="space-y-2 max-h-72 overflow-y-auto custom-scrollbar pr-1">
+      @for (p of participants(); track p.actorId) {
+        <div class="px-3 py-2 rounded-xl bg-tile-subtle border border-tile-border space-y-1.5">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2 min-w-0">
+              @if (p.avatarImageUrl) {
+                <img
+                  [src]="p.avatarImageUrl"
+                  [alt]="p.displayName"
+                  class="w-7 h-7 rounded-full object-cover border border-tile-border flex-shrink-0"
+                />
+              } @else {
+                <span class="w-7 h-7 rounded-full bg-tile border border-tile-border flex items-center justify-center text-sm flex-shrink-0">
+                  {{ avatarText(p.avatarIcon) }}
+                </span>
+              }
+              <div class="min-w-0">
+                <div class="text-xs font-bold text-text-main truncate">{{ p.displayName }}</div>
+                @if (p.roleLabel) {
+                  <div class="text-[10px] text-text-muted truncate">{{ p.roleLabel }}</div>
+                }
+              </div>
+            </div>
+
+            <div class="flex items-center gap-1 flex-shrink-0">
+              @for (src of p.sources; track src) {
+                <span class="px-1.5 py-0.5 rounded text-[9px] font-mono bg-tile border border-tile-border text-text-muted">
+                  {{ src === 'ECONOMY' ? 'ECON' : src === 'TASKS' ? 'TASKS' : 'SPACE' }}
+                </span>
+              }
+            </div>
+          </div>
+
+          @if (balanceEntries(p.balances).length > 0) {
+            <div class="flex items-center gap-1 flex-wrap pl-9">
+              @for (b of balanceEntries(p.balances); track b.code) {
+                <span class="px-1.5 py-0.5 rounded bg-tile border border-tile-border font-mono text-[10px] font-bold text-primary">
+                  {{ b.amount }} {{ b.code }}
+                </span>
+              }
+            </div>
+          }
+        </div>
+      }
+    </div>
+  } @else {
+    <div class="p-4 rounded-xl bg-tile-subtle border border-dashed border-tile-border text-xs text-text-muted text-center">
+      Участники появятся после подключения к Lemon Economy / Lemon Tasks или закрепления героя на базе.
+    </div>
+  }
+</section>

@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "ng": "ng",
-    "start": "ng serve --host 0.0.0.0 --port 4321",
+    "start": "ng serve --host 0.0.0.0 --port 4240 --proxy-config proxy.conf.json",
     "build": "ng build",
     "typecheck": "tsc -p tsconfig.app.json --noEmit"
   },
@@ -17,6 +17,8 @@
     "@angular/platform-browser": "^18.2.0",
     "@angular/platform-browser-dynamic": "^18.2.0",
     "@angular/router": "^18.2.0",
+    "@lemon/themes": "file:../../../lemon-themes",
+    "lemon-universe": "file:../../../lemon-universe",
     "rxjs": "~7.8.0",
     "tslib": "^2.3.0",
     "zone.js": "~0.14.10"

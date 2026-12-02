@@ -1,12 +1,48 @@
 <!doctype html>
-<html lang="ru" class="dark">
+<html lang="ru">
   <head>
     <meta charset="utf-8" />
-    <title>Lemon Space — Космос Атомарных Башен (Core Combinator)</title>
+    <title>Lemon Space — Космос Башен и Объединённые Штабы</title>
     <base href="/" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <script>
+      (function () {
+        try {
+          var params = new URLSearchParams(window.location.search);
+          var fromTheme = params.get('theme');
+          var fromPalette = params.get('palette');
+          var palette = 'atom';
+          var mode = null;
+
+          var raw = localStorage.getItem('lemon_theme_state');
+          if (raw) {
+            var parsed = JSON.parse(raw);
+            if (parsed && (parsed.palette === 'atom' || parsed.palette === 'slate')) palette = parsed.palette;
+            if (parsed && (parsed.mode === 'light' || parsed.mode === 'dark')) mode = parsed.mode;
+          }
+          if (!mode) {
+            mode = 'dark';
+          }
+          if (fromPalette === 'atom' || fromPalette === 'slate') palette = fromPalette;
+          if (fromTheme === 'dark' || fromTheme === 'light') {
+            mode = fromTheme;
+          } else if (fromTheme) {
+            var parts = fromTheme.split('-');
+            if (parts[0] === 'atom' || parts[0] === 'slate') palette = parts[0];
+            if (parts[1] === 'dark' || parts[1] === 'light') mode = parts[1];
+          }
+
+          var root = document.documentElement;
+          root.setAttribute('data-theme', palette);
+          root.setAttribute('data-theme-mode', mode);
+          root.classList.toggle('dark', mode === 'dark');
+          root.classList.toggle('light', mode === 'light');
+          root.style.colorScheme = mode;
+        } catch (e) {}
+      })();
+    </script>
   </head>
-  <body class="bg-slate-950 text-slate-100 antialiased selection:bg-amber-400 selection:text-slate-950 overflow-hidden">
+  <body class="bg-platform text-text-main antialiased selection:bg-primary selection:text-on-primary overflow-hidden">
     <app-root></app-root>
   </body>
 </html>

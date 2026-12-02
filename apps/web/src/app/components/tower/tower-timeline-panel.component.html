@@ -1,0 +1,115 @@
+<section class="platform-tile p-4 sm:p-5 flex flex-col gap-3">
+  <div class="flex items-center justify-between gap-2 flex-wrap">
+    <div>
+      <div class="flex items-center gap-2">
+        <h3 class="text-base font-black text-text-main">🕒 Таймлайн башни</h3>
+        <span class="px-2 py-0.5 rounded-md font-mono text-[10px] bg-tile-subtle border border-tile-border text-text-secondary">
+          {{ tower().timelinesBoardId }}
+        </span>
+        <span
+          class="font-mono text-[10px]"
+          [class]="upstream()?.connected ? 'text-success' : 'text-text-muted'"
+        >
+          {{ upstream()?.connected ? '● :3010 online' : '○ offline' }}
+        </span>
+      </div>
+      <p class="text-xs text-text-secondary mt-0.5">
+        Хроника заметок из <span class="font-mono">lemon-universe</span> с публикацией от имени {{ activeHeroLabel() }}.
+      </p>
+    </div>
+
+    <a
+      [href]="universeWebUrl() + '/timelines/' + tower().timelinesBoardId"
+      target="_blank"
+      rel="noopener"
+      class="text-xs font-bold text-link hover:underline"
+    >
+      Открыть TimeLine ↗
+    </a>
+  </div>
+
+  <!-- Quick Note Composer -->
+  <form (ngSubmit)="submitNote()" class="p-3 rounded-xl bg-tile-subtle border border-tile-border space-y-2">
+    <div class="flex items-center gap-2">
+      <input
+        type="text"
+        [ngModel]="draftTitle()"
+        (ngModelChange)="draftTitle.set($event)"
+        name="noteTitle"
+        placeholder="Заголовок (необязательно)"
+        class="compact-input flex-1"
+      />
+      <select
+        [ngModel]="draftType()"
+        (ngModelChange)="draftType.set($event)"
+        name="noteType"
+        class="compact-input w-28"
+        aria-label="Тип заметки"
+      >
+        <option value="thought">Мысль</option>
+        <option value="action">Действие</option>
+        <option value="proposal">Идея</option>
+      </select>
+    </div>
+
+    <div class="flex items-start gap-2">
+      <textarea
+        rows="2"
+        [ngModel]="draftText()"
+        (ngModelChange)="draftText.set($event)"
+        name="noteText"
+        placeholder="Записать событие, решение или идею в таймлайн башни..."
+        class="flex-1 rounded-lg bg-control border border-control-border p-2 text-xs text-text-main placeholder:text-text-muted outline-none focus:border-primary"
+      ></textarea>
+      <button
+        type="submit"
+        [disabled]="isSubmitting() || !draftText().trim()"
+        class="px-3 py-2 rounded-lg bg-primary hover:bg-primary-hover disabled:opacity-50 text-on-primary text-xs font-bold cursor-pointer self-end"
+      >
+        Отправить
+      </button>
+    </div>
+  </form>
+
+  <!-- Notes List -->
+  @if (notes().length > 0) {
+    <div class="space-y-2 max-h-80 overflow-y-auto custom-scrollbar pr-1">
+      @for (note of notes(); track note.id) {
+        <article class="p-3 rounded-xl bg-tile-subtle border border-tile-border space-y-1.5">
+          <div class="flex items-center justify-between gap-2 text-[11px]">
+            <div class="flex items-center gap-1.5 font-bold text-text-main">
+              <span>{{ note.actorName || note.actorId || 'Участник' }}</span>
+              @if (note.type) {
+                <span class="px-1.5 py-0.5 rounded bg-tile border border-tile-border font-mono text-[9px] uppercase text-text-muted">
+                  {{ note.type }}
+                </span>
+              }
+            </div>
+            <span class="font-mono text-[10px] text-text-muted">
+              {{ note.dateKey }} {{ note.time }}
+            </span>
+          </div>
+
+          @if (note.title) {
+            <div class="text-xs font-black text-text-main">{{ note.title }}</div>
+          }
+          <p class="text-xs text-text-secondary whitespace-pre-wrap leading-relaxed">{{ note.text }}</p>
+
+          @if (note.tags?.length) {
+            <div class="flex items-center gap-1 flex-wrap pt-0.5">
+              @for (tag of note.tags; track tag) {
+                <span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-tile border border-tile-border text-text-muted">
+                  #{{ tag }}
+                </span>
+              }
+            </div>
+          }
+        </article>
+      }
+    </div>
+  } @else {
+    <div class="p-5 rounded-xl bg-tile-subtle border border-dashed border-tile-border text-xs text-text-muted text-center">
+      Заметок в таймлайне башни пока нет.
+    </div>
+  }
+</section>

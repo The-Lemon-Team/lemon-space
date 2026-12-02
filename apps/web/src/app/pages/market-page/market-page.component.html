@@ -1,0 +1,232 @@
+<div class="h-full overflow-y-auto bg-canvas text-text-main">
+  <div class="max-w-7xl mx-auto p-4 sm:p-6 space-y-5">
+    <!-- Market Header -->
+    <header class="p-5 rounded-3xl bg-panel border border-panel-border shadow-sm flex flex-wrap items-center justify-between gap-4">
+      <div class="space-y-1.5">
+        <div class="flex items-center gap-2 flex-wrap">
+          <a routerLink="/" class="px-2.5 py-1 rounded-xl bg-tile hover:bg-control border border-tile-border text-xs font-bold text-text-secondary">
+            ← Холст и список башен
+          </a>
+          @if (ws.market(); as m) {
+            <span class="px-2 py-0.5 rounded-lg text-[11px] font-mono font-bold border"
+              [class]="m.upstreams.tasks.connected ? 'bg-success/10 text-success border-success/40' : 'bg-warning/10 text-warning border-warning/40'">
+              Tasks: {{ m.upstreams.tasks.connected ? 'online' : 'offline' }}
+            </span>
+            <span class="px-2 py-0.5 rounded-lg text-[11px] font-mono font-bold border"
+              [class]="m.upstreams.economy.connected ? 'bg-success/10 text-success border-success/40' : 'bg-warning/10 text-warning border-warning/40'">
+              Economy: {{ m.upstreams.economy.connected ? 'online' : 'offline' }}
+            </span>
+          }
+        </div>
+        <h1 class="text-xl sm:text-2xl font-black text-text-main">🏛️ Рынок открытых задач и лотов башен</h1>
+        <p class="text-xs text-text-secondary">
+          Единая биржа стихий: забирайте открытые задачи в 1 клик или выставляйте лоты заказов в валюте башен.
+        </p>
+      </div>
+
+      <div class="flex items-center gap-2 flex-wrap">
+        <div class="flex items-center rounded-xl bg-tile p-1 border border-tile-border text-xs font-bold">
+          <button type="button" (click)="onSwitchRealm('live')" class="px-2.5 py-1 rounded-lg cursor-pointer"
+            [class]="ws.realm() === 'live' ? 'bg-primary text-on-primary' : 'text-text-secondary hover:text-text-main'">
+            LIVE
+          </button>
+          <button type="button" (click)="onSwitchRealm('sandbox')" class="px-2.5 py-1 rounded-lg cursor-pointer"
+            [class]="ws.realm() === 'sandbox' ? 'bg-primary text-on-primary' : 'text-text-secondary hover:text-text-main'">
+            SANDBOX
+          </button>
+        </div>
+
+        <button type="button" (click)="ws.loadMarket()" [disabled]="ws.isMarketLoading()"
+          class="px-3 py-1.5 rounded-xl bg-control hover:bg-control-hover border border-control-border text-xs font-bold text-text-main cursor-pointer disabled:opacity-50">
+          {{ ws.isMarketLoading() ? 'Загрузка...' : '↻ Обновить' }}
+        </button>
+
+        <button type="button" (click)="isLotModalOpen.set(true)"
+          class="px-3.5 py-1.5 rounded-xl bg-primary hover:bg-primary-hover text-on-primary text-xs font-black cursor-pointer transition-colors">
+          + Выставить лот
+        </button>
+      </div>
+    </header>
+
+    <!-- 5 Towers Filter Strip -->
+    <section class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
+      <button type="button" (click)="selectedTower.set('ALL')"
+        class="p-3 rounded-2xl border text-left cursor-pointer transition-colors"
+        [class]="selectedTower() === 'ALL' ? 'bg-primary-container border-primary-border text-text-main' : 'bg-panel border-panel-border hover:border-tile-border-hover text-text-secondary'">
+        <div class="text-xs font-black">🌐 Все башни</div>
+        <div class="text-[11px] font-mono text-text-muted mt-0.5">
+          {{ ws.market()?.openTasks?.length ?? 0 }} зад. · {{ ws.market()?.lots?.length ?? 0 }} лот.
+        </div>
+      </button>
+
+      @for (card of ws.market()?.towers ?? []; track card.tower.element) {
+        <button type="button" (click)="selectedTower.set(card.tower.element)"
+          class="p-3 rounded-2xl border text-left cursor-pointer transition-colors"
+          [class]="selectedTower() === card.tower.element ? 'bg-primary-container border-primary-border text-text-main' : 'bg-panel border-panel-border hover:border-tile-border-hover text-text-secondary'">
+          <div class="flex items-center justify-between gap-1">
+            <span class="text-xs font-black truncate">{{ card.tower.emoji }} {{ card.tower.shortName }}</span>
+            <span class="text-[10px] font-mono text-primary">{{ card.tower.defaultCurrency.code }}</span>
+          </div>
+          <div class="text-[11px] font-mono text-text-muted mt-0.5">
+            {{ card.openTasksCount }} откр. · {{ card.lotsCount }} лот.
+          </div>
+        </button>
+      }
+    </section>
+
+    <!-- Search, Source & Tab Controls -->
+    <section class="p-3.5 rounded-2xl bg-panel border border-panel-border flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-2">
+        <button type="button" (click)="activeTab.set('TASKS')" class="px-3.5 py-1.5 rounded-xl text-xs font-black border cursor-pointer"
+          [class]="activeTab() === 'TASKS' ? 'bg-primary text-on-primary border-primary-border' : 'bg-tile text-text-secondary border-tile-border hover:bg-control'">
+          📌 Открытые задачи ({{ filteredTasks().length }})
+        </button>
+        <button type="button" (click)="activeTab.set('LOTS')" class="px-3.5 py-1.5 rounded-xl text-xs font-black border cursor-pointer"
+          [class]="activeTab() === 'LOTS' ? 'bg-primary text-on-primary border-primary-border' : 'bg-tile text-text-secondary border-tile-border hover:bg-control'">
+          🏷️ Лоты и заказы ({{ filteredLots().length }})
+        </button>
+      </div>
+
+      <div class="flex items-center gap-2 flex-wrap flex-1 justify-end">
+        @if (activeTab() === 'TASKS') {
+          <select [ngModel]="selectedSource()" (ngModelChange)="selectedSource.set($event)"
+            class="h-9 px-2.5 rounded-xl bg-control border border-control-border text-xs text-text-main">
+            <option value="ALL">Все источники</option>
+            <option value="TASKS">Lemon Tasks</option>
+            <option value="ECONOMY">Lemon Economy</option>
+            <option value="SPACE_KERNEL">Space Kernel</option>
+          </select>
+        }
+        <input type="search" [ngModel]="searchQuery()" (ngModelChange)="searchQuery.set($event)"
+          placeholder="Поиск по названию, ключу GEN-2, тегам..."
+          class="w-full sm:w-72 h-9 px-3 rounded-xl bg-control border border-control-border text-xs text-text-main placeholder:text-text-muted outline-none focus:border-primary" />
+      </div>
+    </section>
+
+    @if (ws.marketError(); as err) {
+      <div class="p-4 rounded-2xl bg-danger/10 border border-danger/40 text-xs text-text-main">
+        Ошибка загрузки рынка: {{ err }}
+      </div>
+    }
+
+    <!-- TASKS TAB -->
+    @if (activeTab() === 'TASKS') {
+      <section class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        @for (task of filteredTasks(); track task.id) {
+          @let meta = towerMeta(task.towerElement);
+          <article class="p-4 rounded-3xl bg-panel border border-panel-border flex flex-col justify-between gap-3 shadow-sm">
+            <div class="space-y-2">
+              <div class="flex items-center justify-between gap-2 flex-wrap">
+                <span class="px-2 py-0.5 rounded-lg bg-tile border border-tile-border text-[11px] font-bold text-text-main">
+                  {{ meta.emoji }} {{ meta.shortName }}
+                </span>
+                <div class="flex items-center gap-1.5 font-mono text-[11px]">
+                  @if (task.key) {
+                    <span class="px-2 py-0.5 rounded bg-tile-subtle border border-tile-border text-text-secondary font-bold">
+                      {{ task.key }}
+                    </span>
+                  }
+                  <span class="px-2 py-0.5 rounded bg-info/10 text-info border border-info/30 font-bold">{{ task.source }}</span>
+                </div>
+              </div>
+
+              <h3 class="text-sm font-black text-text-main leading-snug">{{ task.title }}</h3>
+              @if (task.description) {
+                <p class="text-xs text-text-secondary line-clamp-3">{{ task.description }}</p>
+              }
+
+              <div class="flex items-center gap-1.5 flex-wrap pt-1">
+                @if (task.rewards && task.rewards.length > 0) {
+                  @for (rw of task.rewards; track rw.currency) {
+                    <span class="px-2 py-0.5 rounded-lg bg-primary-container border border-primary-border text-primary font-mono text-[11px] font-black">
+                      +{{ rw.amount }} {{ rw.currency }}
+                    </span>
+                  }
+                } @else if (task.rewardAmount) {
+                  <span class="px-2 py-0.5 rounded-lg bg-primary-container border border-primary-border text-primary font-mono text-[11px] font-black">
+                    +{{ task.rewardAmount }} {{ task.currency || meta.defaultCurrency.code }}
+                  </span>
+                }
+                <span class="px-2 py-0.5 rounded-lg bg-tile border border-tile-border font-mono text-[10px] text-text-muted">
+                  👥 {{ task.performerActorIds.length }} исп.
+                </span>
+                @if (task.todoTotal > 0) {
+                  <span class="px-2 py-0.5 rounded-lg bg-tile border border-tile-border font-mono text-[10px] text-text-muted">
+                    ✓ {{ task.todoCompleted }}/{{ task.todoTotal }}
+                  </span>
+                }
+              </div>
+            </div>
+
+            <div class="pt-3 border-t border-panel-border flex items-center gap-2">
+              <button type="button" (click)="onJoinTask(task)" [disabled]="ws.isSubmitting()"
+                class="flex-1 py-2 px-3 rounded-xl bg-primary hover:bg-primary-hover text-on-primary text-xs font-black cursor-pointer disabled:opacity-50 transition-colors">
+                🤝 Подключиться ({{ store.activeCharacter()?.emoji || '🧑‍🚀' }})
+              </button>
+              <a [routerLink]="['/towers', meta.slug]"
+                class="py-2 px-3 rounded-xl bg-control hover:bg-control-hover border border-control-border text-xs font-bold text-text-main">
+                В башню →
+              </a>
+            </div>
+          </article>
+        } @empty {
+          <div class="col-span-full p-8 rounded-3xl bg-panel border border-panel-border text-center text-xs text-text-muted">
+            По выбранным фильтрам открытых задач не найдено.
+          </div>
+        }
+      </section>
+    }
+
+    <!-- LOTS TAB -->
+    @if (activeTab() === 'LOTS') {
+      <section class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        @for (lot of filteredLots(); track lot.id) {
+          @let meta = towerMeta(lot.towerElement);
+          <article class="p-4 rounded-3xl bg-panel border border-panel-border flex flex-col justify-between gap-3 shadow-sm">
+            <div class="space-y-2">
+              <div class="flex items-center justify-between gap-2">
+                <span class="px-2 py-0.5 rounded-lg bg-tile border border-tile-border text-[11px] font-bold text-text-main">
+                  {{ meta.emoji }} {{ meta.shortName }} · {{ lot.kind }}
+                </span>
+                <span class="px-2.5 py-0.5 rounded-lg bg-primary-container border border-primary-border text-primary font-mono text-xs font-black">
+                  {{ lot.priceAmount }} {{ lot.currency }}
+                </span>
+              </div>
+              <h3 class="text-sm font-black text-text-main">{{ lot.title }}</h3>
+              @if (lot.description) {
+                <p class="text-xs text-text-secondary line-clamp-3">{{ lot.description }}</p>
+              }
+              <div class="flex items-center justify-between text-[11px] font-mono text-text-muted pt-1">
+                <span>Статус: {{ lot.status }}</span>
+                <span>Автор: {{ lot.ownerActorId || 'Башня' }}</span>
+              </div>
+            </div>
+
+            <div class="pt-3 border-t border-panel-border flex items-center gap-2">
+              <button type="button" (click)="onPurchaseLot(lot)" [disabled]="ws.isSubmitting() || lot.status !== 'OPEN'"
+                class="flex-1 py-2 px-3 rounded-xl bg-primary hover:bg-primary-hover text-on-primary text-xs font-black cursor-pointer disabled:opacity-50 transition-colors">
+                {{ lot.status === 'OPEN' ? '🛒 Оформить / Купить' : '✓ ' + lot.status }}
+              </button>
+              <a [routerLink]="['/towers', meta.slug]"
+                class="py-2 px-3 rounded-xl bg-control hover:bg-control-hover border border-control-border text-xs font-bold text-text-main">
+                Башня →
+              </a>
+            </div>
+          </article>
+        } @empty {
+          <div class="col-span-full p-8 rounded-3xl bg-panel border border-panel-border text-center text-xs text-text-muted">
+            Лотов по выбранной башне пока нет. Нажмите «+ Выставить лот», чтобы создать первый заказ или услугу.
+          </div>
+        }
+      </section>
+    }
+  </div>
+</div>
+
+<app-market-lot-modal
+  [isOpen]="isLotModalOpen()"
+  [isSubmitting]="ws.isSubmitting()"
+  [defaultTower]="modalDefaultTower()"
+  (closeModal)="isLotModalOpen.set(false)"
+  (submitLot)="onCreateLot($event)"
+/>

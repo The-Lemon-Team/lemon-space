@@ -1,0 +1,27 @@
+{
+  "name": "lemon-space",
+  "version": "0.2.0",
+  "type": "space-towers-hub",
+  "ports": {
+    "web": 4240,
+    "api": 3040
+  },
+  "urls": {
+    "web": "http://localhost:4240",
+    "api": "http://localhost:3040/api",
+    "healthCheckApi": "http://localhost:3040/api/space/health",
+    "healthCheckWeb": "http://localhost:4240/"
+  },
+  "upstreams": {
+    "economyApi": "http://localhost:3020/api",
+    "tasksApi": "http://localhost:3030/api",
+    "timelinesApi": "http://localhost:3010/api",
+    "heroesApi": "http://localhost:3050/api",
+    "seasonsApi": "http://localhost:3001"
+  },
+  "runtime": {
+    "frontend": "Angular 18 (Standalone)",
+    "backend": "NestJS",
+    "themes": "@lemon/themes"
+  }
+}

@@ -1,9 +1,13 @@
 import { join } from 'node:path';
-import { Module, OnModuleDestroy, Inject } from '@nestjs/common';
+import { Inject, Module, OnModuleDestroy } from '@nestjs/common';
 import { APP_FILTER } from '@nestjs/core';
 import { JsonlJournal } from '../journal/journal';
 import { createSpace, Space } from '../kernel/create-space';
 import { ensureSeeded } from '../kernel/seed';
+import { TowersAggregatorService } from '../towers/towers-aggregator.service';
+import { TowersSeasonsService } from '../towers/towers-seasons.service';
+import { TowersUpstreamClient } from '../towers/towers-upstream.client';
+import { TowersController } from '../towers/towers.controller';
 import { DomainExceptionFilter } from './domain-exception.filter';
 import { SPACE_TOKEN, SpaceController } from './space.controller';
 
@@ -17,12 +21,21 @@ export function buildDefaultSpace(): Space {
 }
 
 @Module({
-  controllers: [SpaceController],
+  controllers: [SpaceController, TowersController],
   providers: [
     {
       provide: SPACE_TOKEN,
       useFactory: () => buildDefaultSpace(),
     },
+    {
+      provide: TowersUpstreamClient,
+      useFactory: () => new TowersUpstreamClient(),
+    },
+    {
+      provide: TowersSeasonsService,
+      useFactory: () => new TowersSeasonsService(),
+    },
+    TowersAggregatorService,
     {
       provide: APP_FILTER,
       useClass: DomainExceptionFilter,

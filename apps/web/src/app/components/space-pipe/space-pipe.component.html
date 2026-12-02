@@ -1,15 +1,15 @@
-<aside class="w-96 h-full bg-slate-900 border-l-2 border-slate-950 flex flex-col justify-between select-none">
+<aside class="w-96 h-full bg-panel border-l border-panel-border flex flex-col justify-between select-none">
   <!-- 1. PIPE TOP CAP: Title & Filters -->
-  <div class="p-3 border-b-2 border-slate-950 bg-slate-950 space-y-2">
+  <div class="p-3 border-b border-panel-border bg-tile-subtle space-y-2">
     <div class="flex items-center justify-between gap-2">
       <div class="flex items-center gap-2">
-        <span class="w-8 h-8 rounded-xl bg-amber-400 text-slate-950 border-2 border-slate-950 font-black flex items-center justify-center text-base">
+        <span class="w-8 h-8 rounded-xl bg-amber-400 text-slate-950 border border-slate-950 font-black flex items-center justify-center text-base">
           📡
         </span>
         <div>
-          <h2 class="text-sm font-black text-white leading-tight">Сообщения в космос</h2>
-          <p class="text-[10px] text-slate-400 font-mono">
-            ▲ История уходит вверх во времени · ▼ Вход снизу
+          <h2 class="text-sm font-black text-text-main leading-tight">Сообщения в космос</h2>
+          <p class="text-[10px] text-text-muted font-mono">
+            ▲ История уходит вверх · ▼ Вход снизу
           </p>
         </div>
       </div>
@@ -18,7 +18,7 @@
         <button
           type="button"
           (click)="store.pipeTopicFilter.set(null)"
-          class="px-2 py-0.5 rounded-full bg-amber-400 text-slate-950 font-mono text-[10px] font-black cursor-pointer"
+          class="px-2 py-0.5 rounded-full bg-primary text-on-primary font-mono text-[10px] font-black cursor-pointer"
           title="Сбросить фильтр по теме"
         >
           #{{ activeTopic }} ✕
@@ -34,8 +34,8 @@
         class="py-1 rounded-xl text-[10px] font-black border cursor-pointer"
         [class]="
           kindFilter() === 'ALL'
-            ? 'bg-amber-400 text-slate-950 border-slate-950'
-            : 'bg-slate-900 text-slate-300 border-slate-800 hover:bg-slate-800'
+            ? 'bg-primary text-on-primary border-primary'
+            : 'bg-tile text-text-secondary border-tile-border hover:bg-tile-muted'
         "
       >
         Все ({{ store.signals().length }})
@@ -46,8 +46,8 @@
         class="py-1 rounded-xl text-[10px] font-black border cursor-pointer"
         [class]="
           kindFilter() === 'MESSAGE'
-            ? 'bg-amber-400 text-slate-950 border-slate-950'
-            : 'bg-slate-900 text-slate-300 border-slate-800 hover:bg-slate-800'
+            ? 'bg-primary text-on-primary border-primary'
+            : 'bg-tile text-text-secondary border-tile-border hover:bg-tile-muted'
         "
       >
         💬 Эфир
@@ -58,8 +58,8 @@
         class="py-1 rounded-xl text-[10px] font-black border cursor-pointer"
         [class]="
           kindFilter() === 'ANOMALY'
-            ? 'bg-rose-400 text-slate-950 border-slate-950'
-            : 'bg-slate-900 text-slate-300 border-slate-800 hover:bg-slate-800'
+            ? 'bg-danger text-white border-danger'
+            : 'bg-tile text-text-secondary border-tile-border hover:bg-tile-muted'
         "
       >
         ⚡ Аномалии
@@ -70,8 +70,8 @@
         class="py-1 rounded-xl text-[10px] font-black border cursor-pointer"
         [class]="
           kindFilter() === 'EVENT'
-            ? 'bg-sky-400 text-slate-950 border-slate-950'
-            : 'bg-slate-900 text-slate-300 border-slate-800 hover:bg-slate-800'
+            ? 'bg-info text-white border-info'
+            : 'bg-tile text-text-secondary border-tile-border hover:bg-tile-muted'
         "
       >
         🛰️ Базы
@@ -79,44 +79,41 @@
     </div>
   </div>
 
-  <!-- 2. VERTICAL GLASS TIME TUBE (Messages flow upward into the past) -->
-  <div class="relative flex-1 overflow-y-auto px-3.5 py-4 space-y-3 bg-gradient-to-b from-slate-950 via-slate-900 to-slate-950">
-    <!-- Central Vertical Time Spine -->
-    <div class="absolute inset-y-0 left-7 w-1 bg-gradient-to-b from-slate-800 via-amber-400 to-emerald-400 opacity-35 pointer-events-none"></div>
+  <!-- 2. VERTICAL TIME TUBE -->
+  <div class="relative flex-1 overflow-y-auto custom-scrollbar px-3.5 py-4 space-y-3 bg-canvas">
+    <div class="absolute inset-y-0 left-7 w-0.5 bg-gradient-to-b from-tile-border via-primary to-success opacity-40 pointer-events-none"></div>
 
     <div class="text-center">
-      <span class="px-2.5 py-0.5 rounded-full bg-slate-900 border border-slate-700 text-[10px] font-mono text-slate-400">
+      <span class="px-2.5 py-0.5 rounded-full bg-tile border border-tile-border text-[10px] font-mono text-text-muted">
         ▲ Уходит в глубину космоса (раньше)
       </span>
     </div>
 
     @for (item of orderedSignals(); track item.id) {
       <div class="relative pl-7 pipe-rise">
-        <!-- Time Node Pin on the Pipe Spine -->
         <div
-          class="absolute left-2 top-3 w-3.5 h-3.5 rounded-full border-2 border-slate-950 shadow-cartoon-sm"
+          class="absolute left-2 top-3 w-3.5 h-3.5 rounded-full border-2 border-panel"
           [class]="
             item.kind === 'ANOMALY'
-              ? 'bg-rose-400'
+              ? 'bg-danger'
               : item.kind === 'MESSAGE'
-                ? 'bg-amber-400'
-                : 'bg-sky-400'
+                ? 'bg-primary'
+                : 'bg-info'
           "
         ></div>
 
-        <!-- Message Cloud Bubble in the Pipe -->
         <div
-          class="p-2.5 rounded-2xl border-2 shadow-cartoon-sm space-y-1 select-text"
+          class="p-2.5 rounded-2xl border shadow-sm space-y-1 select-text"
           [class]="bubbleClass(item)"
         >
           <div class="flex items-center justify-between gap-2 text-[10px] font-mono">
-            <span class="font-black">{{ actorLabel(item) }}</span>
-            <span class="px-1.5 py-0.2 rounded bg-slate-950 text-amber-300 font-bold">
+            <span class="font-black text-text-main">{{ actorLabel(item) }}</span>
+            <span class="px-1.5 py-0.5 rounded bg-tile-subtle border border-tile-border text-primary font-bold">
               🕒 {{ formatTime(item.at) }} · #{{ item.seq }}
             </span>
           </div>
 
-          <p class="text-xs leading-snug break-words">{{ item.text }}</p>
+          <p class="text-xs leading-snug break-words text-text-main">{{ item.text }}</p>
 
           @if (item.topics.length > 0) {
             <div class="flex items-center gap-1 flex-wrap pt-0.5">
@@ -124,7 +121,7 @@
                 <button
                   type="button"
                   (click)="store.pipeTopicFilter.set(t)"
-                  class="px-1.5 py-0.2 rounded-full bg-slate-950 text-amber-300 border border-amber-400 text-[9px] font-mono font-bold cursor-pointer"
+                  class="px-1.5 py-0.5 rounded-full bg-tile-subtle text-primary border border-primary-border text-[9px] font-mono font-bold cursor-pointer"
                 >
                   #{{ t }}
                 </button>
@@ -136,21 +133,21 @@
     }
 
     <div class="text-center pt-1">
-      <span class="px-2.5 py-0.5 rounded-full bg-emerald-950 border border-emerald-400 text-[10px] font-mono text-emerald-300 font-bold">
+      <span class="px-2.5 py-0.5 rounded-full bg-success/10 border border-success/40 text-[10px] font-mono text-success font-bold">
         ▼ СЕЙЧАС — Вход трубы
       </span>
     </div>
   </div>
 
   <!-- 3. PIPE BOTTOM NOZZLE: Message Composer -->
-  <div class="p-3 border-t-2 border-slate-950 bg-slate-950 space-y-2">
+  <div class="p-3 border-t border-panel-border bg-tile-subtle space-y-2">
     <div class="flex items-center gap-1 flex-wrap">
-      <span class="text-[10px] font-mono text-slate-400">Темы:</span>
+      <span class="text-[10px] font-mono text-text-muted">Темы:</span>
       @for (tag of quickTags; track tag) {
         <button
           type="button"
           (click)="appendTag(tag)"
-          class="px-1.5 py-0.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-sky-300 border border-slate-700 text-[10px] font-mono font-bold cursor-pointer"
+          class="px-1.5 py-0.5 rounded-lg bg-tile hover:bg-tile-muted text-info border border-tile-border text-[10px] font-mono font-bold cursor-pointer"
         >
           +#{{ tag }}
         </button>
@@ -164,12 +161,12 @@
         [ngModel]="draftText()"
         (ngModelChange)="draftText.set($event)"
         placeholder="Сигнал в космос (напр. #C++ #воздух)..."
-        class="flex-1 px-3 py-2 rounded-xl bg-slate-900 border-2 border-slate-700 focus:border-amber-400 focus:outline-none text-xs text-white"
+        class="flex-1 px-3 py-2 rounded-xl bg-control border border-control-border focus:border-primary focus:outline-none text-xs text-text-main placeholder:text-text-muted"
       />
       <button
         type="submit"
         [disabled]="!draftText().trim() || store.isBusy()"
-        class="px-3 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 disabled:opacity-40 text-slate-950 font-black text-xs border-2 border-slate-950 shadow-cartoon-sm cursor-pointer"
+        class="px-3 py-2 rounded-xl bg-primary hover:bg-primary-hover disabled:opacity-40 text-on-primary font-black text-xs cursor-pointer"
       >
         🚀 Пуск
       </button>

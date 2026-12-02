@@ -4,10 +4,10 @@
   class="relative w-full h-full overflow-hidden space-grid-backdrop select-none"
   [class]="isPanning() ? 'cursor-grabbing' : 'cursor-grab'"
 >
-  <!-- Top-Left Hub Radar Overlay -->
-  <div class="absolute top-3 left-3 z-20 flex items-center gap-2 flex-wrap pointer-events-auto">
-    <div class="px-3 py-1.5 rounded-2xl bg-slate-900 border-2 border-slate-950 shadow-cartoon flex items-center gap-2">
-      <span class="text-xs font-black text-amber-300">🛰️ Радар тем Хаба:</span>
+  <!-- Top-Right Hub Radar Overlay -->
+  <div class="hidden sm:flex absolute top-3 right-3 z-20 items-center justify-end gap-2 flex-wrap pointer-events-auto max-w-[55%]">
+    <div class="px-3 py-1.5 rounded-2xl bg-panel border border-panel-border shadow-md flex items-center gap-2">
+      <span class="text-xs font-black text-primary">🛰️ Радар тем Хаба:</span>
       @if (store.hubTopics().length > 0) {
         @for (row of store.hubTopics().slice(0, 6); track row.key) {
           <button
@@ -16,8 +16,8 @@
             class="px-2 py-0.5 rounded-lg text-[11px] font-mono font-bold border cursor-pointer transition-colors"
             [class]="
               row.growth >= 3 && row.current >= 5
-                ? 'bg-rose-500 text-slate-950 border-slate-950 font-black'
-                : 'bg-slate-950 text-sky-300 border-slate-700 hover:border-amber-400'
+                ? 'bg-danger text-white border-danger font-black'
+                : 'bg-tile-subtle text-info border-tile-border hover:border-primary'
             "
             [title]="'Событий за окно: ' + row.current + ' (рост x' + row.growth.toFixed(1) + ')'"
           >
@@ -25,7 +25,7 @@
           </button>
         }
       } @else {
-        <span class="text-xs text-slate-400">пока тихо</span>
+        <span class="text-xs text-text-muted">пока тихо</span>
       }
     </div>
   </div>
@@ -46,7 +46,8 @@
           cy="0"
           r="280"
           fill="none"
-          stroke="rgba(148, 163, 184, 0.14)"
+          stroke="currentColor"
+          class="text-text-dim/25"
           stroke-width="2"
           stroke-dasharray="8 8"
         />
@@ -55,7 +56,8 @@
           cy="0"
           r="460"
           fill="none"
-          stroke="rgba(250, 204, 21, 0.12)"
+          stroke="currentColor"
+          class="text-primary/20"
           stroke-width="2"
           stroke-dasharray="10 10"
         />
@@ -68,7 +70,7 @@
             [attr.stroke]="beamColor(base.tower)"
             stroke-width="3"
             stroke-dasharray="7 7"
-            stroke-opacity="0.55"
+            stroke-opacity="0.6"
           />
         }
       </svg>
@@ -109,22 +111,22 @@
   </div>
 
   <!-- Bottom-Left Miro Zoom & Navigation Controls -->
-  <div class="absolute bottom-4 left-4 z-20 flex items-center gap-1.5 bg-slate-900 border-2 border-slate-950 rounded-2xl p-1.5 shadow-cartoon pointer-events-auto">
+  <div class="absolute bottom-4 left-4 z-20 flex items-center gap-1.5 bg-panel border border-panel-border rounded-2xl p-1.5 shadow-md pointer-events-auto">
     <button
       type="button"
       (click)="zoomOut()"
-      class="w-7 h-7 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-black text-sm flex items-center justify-center cursor-pointer"
+      class="w-7 h-7 rounded-xl bg-tile-subtle hover:bg-tile-muted border border-tile-border text-text-main font-black text-sm flex items-center justify-center cursor-pointer"
       title="Отдалить карту"
     >
       −
     </button>
-    <span class="px-2 font-mono text-xs font-bold text-amber-300 min-w-[48px] text-center">
+    <span class="px-2 font-mono text-xs font-bold text-primary min-w-[48px] text-center">
       {{ zoomPercent() }}%
     </span>
     <button
       type="button"
       (click)="zoomIn()"
-      class="w-7 h-7 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-black text-sm flex items-center justify-center cursor-pointer"
+      class="w-7 h-7 rounded-xl bg-tile-subtle hover:bg-tile-muted border border-tile-border text-text-main font-black text-sm flex items-center justify-center cursor-pointer"
       title="Приблизить карту"
     >
       +
@@ -132,7 +134,7 @@
     <button
       type="button"
       (click)="resetView()"
-      class="px-2.5 py-1 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-xs border border-slate-950 cursor-pointer"
+      class="px-2.5 py-1 rounded-xl bg-primary hover:bg-primary-hover text-on-primary font-black text-xs cursor-pointer"
       title="Центрировать космос и вписать базы"
     >
       🎯 Вписать космос

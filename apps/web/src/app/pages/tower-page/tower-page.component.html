@@ -1,0 +1,252 @@
+<div
+  class="w-full h-full overflow-y-auto custom-scrollbar bg-canvas text-text-main p-4 sm:p-6"
+  [attr.data-tower]="tower().element"
+>
+  <div class="max-w-[1480px] mx-auto space-y-5">
+    <!-- Top Breadcrumb + Tower Switcher + Upstream Status -->
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-2 flex-wrap">
+        <a
+          routerLink="/"
+          class="px-3 py-1.5 rounded-xl bg-tile hover:bg-tile-subtle border border-tile-border text-xs font-bold text-text-secondary hover:text-text-main transition-colors"
+        >
+          ← Холст Космоса
+        </a>
+        <div class="flex items-center gap-1.5 flex-wrap">
+          @for (item of allTowers; track item.element) {
+            <a
+              [routerLink]="['/towers', item.slug]"
+              class="px-2.5 py-1 rounded-xl border text-xs font-bold transition-all flex items-center gap-1.5"
+              [class]="
+                item.element === tower().element
+                  ? 'bg-primary text-on-primary border-primary shadow-sm'
+                  : 'bg-tile hover:bg-tile-subtle border-tile-border text-text-secondary hover:text-text-main'
+              "
+            >
+              <span>{{ item.emoji }}</span>
+              <span>{{ item.shortName }}</span>
+            </a>
+          }
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 flex-wrap">
+        @if (ws.workspace(); as w) {
+          <div class="hidden md:flex items-center gap-2 px-2.5 py-1 rounded-xl bg-tile border border-tile-border text-[10px] font-mono">
+            <span [class]="w.upstreams.economy.connected ? 'text-success' : 'text-text-muted'">
+              {{ w.upstreams.economy.connected ? '●' : '○' }} Economy
+            </span>
+            <span [class]="w.upstreams.tasks.connected ? 'text-success' : 'text-text-muted'">
+              {{ w.upstreams.tasks.connected ? '●' : '○' }} Tasks
+            </span>
+            <span [class]="w.upstreams.timelines.connected ? 'text-success' : 'text-text-muted'">
+              {{ w.upstreams.timelines.connected ? '●' : '○' }} TimeLines
+            </span>
+            <span [class]="w.upstreams.seasons.connected ? 'text-success' : 'text-text-muted'">
+              {{ w.upstreams.seasons.connected ? '●' : '○' }} Seasons
+            </span>
+          </div>
+        }
+        <a
+          routerLink="/market"
+          class="px-3 py-1.5 rounded-xl bg-primary-container border border-primary-border text-primary text-xs font-bold hover:opacity-90 transition-opacity"
+        >
+          🏪 Рынок задач
+        </a>
+      </div>
+    </div>
+
+    <!-- Tower Hero Banner & Quick Actions -->
+    <section class="platform-tile p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+      <div class="flex items-start gap-4 min-w-0">
+        <div
+          class="w-14 h-14 rounded-2xl border-2 flex items-center justify-center text-3xl flex-shrink-0"
+          [class]="tower().accentClass"
+        >
+          {{ tower().emoji }}
+        </div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-2 flex-wrap">
+            <span class="px-2 py-0.5 rounded-md text-[11px] font-mono font-bold border" [class]="tower().accentClass">
+              {{ tower().element }}
+            </span>
+            <span class="px-2 py-0.5 rounded-md text-[11px] font-mono bg-tile-subtle border border-tile-border text-text-secondary">
+              {{ tower().defaultCurrency.symbol }} {{ tower().defaultCurrency.code }} · {{ tower().defaultCurrency.name }}
+            </span>
+            @if (ws.isLoading()) {
+              <span class="text-[11px] font-mono text-primary">Загрузка данных...</span>
+            }
+          </div>
+          <h2 class="text-xl sm:text-2xl font-black tracking-tight mt-1 text-text-main">
+            {{ tower().title }}
+          </h2>
+          <p class="text-sm text-text-secondary mt-0.5">{{ tower().subtitle }}</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 flex-wrap flex-shrink-0">
+        <button
+          type="button"
+          (click)="modalMode.set('OPEN_TASK')"
+          class="px-3 py-2 rounded-xl bg-primary hover:bg-primary-hover text-on-primary text-xs font-bold cursor-pointer"
+        >
+          + Открытая задача
+        </button>
+        <button
+          type="button"
+          (click)="modalMode.set('TRANSACTION')"
+          class="px-3 py-2 rounded-xl bg-tile-subtle hover:bg-tile-muted border border-tile-border text-xs font-bold text-text-main cursor-pointer"
+        >
+          + Транзакция
+        </button>
+        <button
+          type="button"
+          [disabled]="ws.isSyncingFeed()"
+          (click)="onSyncFeed()"
+          class="px-3 py-2 rounded-xl bg-tile-subtle hover:bg-tile-muted border border-tile-border text-xs font-bold text-text-main cursor-pointer"
+        >
+          {{ ws.isSyncingFeed() ? 'Синхронизация...' : '🔄 Sync Seasons' }}
+        </button>
+      </div>
+    </section>
+
+    <!-- View Mode Tabs -->
+    <div class="flex items-center gap-1.5 flex-wrap">
+      @for (tab of tabs; track tab.id) {
+        <button
+          type="button"
+          (click)="activeTab.set(tab.id)"
+          class="px-3 py-1.5 rounded-xl border text-xs font-bold cursor-pointer transition-colors"
+          [class]="
+            activeTab() === tab.id
+              ? 'bg-primary text-on-primary border-primary'
+              : 'bg-tile hover:bg-tile-subtle border-tile-border text-text-secondary hover:text-text-main'
+          "
+        >
+          {{ tab.label }}
+        </button>
+      }
+    </div>
+
+    @if (ws.loadError(); as err) {
+      <div class="p-3 rounded-xl bg-danger/10 border border-danger/40 text-xs text-danger font-medium">
+        Ошибка BFF: {{ err }}
+      </div>
+    }
+
+    @let data = ws.workspace();
+
+    <!-- Row 1: Open Tasks (2/3) + Economy & Participants (1/3) -->
+    @if (activeTab() === 'WORKSPACE' || activeTab() === 'OPEN_TASKS' || activeTab() === 'ECONOMY') {
+      <div class="grid grid-cols-1 xl:grid-cols-3 gap-5 items-start">
+        @if (activeTab() === 'WORKSPACE' || activeTab() === 'OPEN_TASKS') {
+          <div [class]="activeTab() === 'OPEN_TASKS' ? 'xl:col-span-3' : 'xl:col-span-2'">
+            <app-tower-open-tasks-card
+              [tower]="tower()"
+              [tasks]="data?.openTasks ?? []"
+              [activeHeroLabel]="activeHeroLabel()"
+              [isSubmitting]="ws.isSubmitting()"
+              (joinTask)="onJoinOpenTask($event)"
+              (createOpenTask)="modalMode.set('OPEN_TASK')"
+            />
+          </div>
+        }
+
+        @if (activeTab() === 'WORKSPACE' || activeTab() === 'ECONOMY') {
+          <div [class]="activeTab() === 'ECONOMY' ? 'xl:col-span-3 grid grid-cols-1 lg:grid-cols-2 gap-5' : 'space-y-5'">
+            <app-tower-economy-panel
+              [tower]="tower()"
+              [economyCard]="data?.economy?.towerCard ?? null"
+              [transactions]="data?.economy?.recentTransactions ?? []"
+              [localWalletBalance]="localWalletBalance()"
+              [realm]="ws.realm()"
+              [upstream]="data?.upstreams?.economy ?? null"
+              [economyWebUrl]="upstreamUrls.economyWeb"
+              (realmChanged)="onSwitchRealm($event)"
+              (recordTransactionClicked)="modalMode.set('TRANSACTION')"
+            />
+
+            <app-tower-participants-panel
+              [participants]="data?.participants ?? []"
+              [activeHeroName]="store.activeCharacter()?.name ?? null"
+              [canStationLocally]="primaryLocalBaseId() !== null"
+              (stationHeroClicked)="onStationLocalHero()"
+            />
+          </div>
+        }
+      </div>
+    }
+
+    <!-- Row 2: Attached Kanban Task Board -->
+    @if (activeTab() === 'WORKSPACE' || activeTab() === 'BOARD') {
+      <app-tower-board-panel
+        [tower]="tower()"
+        [columns]="boardColumns()"
+        [tasks]="data?.tasksBoard?.tasks ?? []"
+        [upstream]="data?.upstreams?.tasks ?? null"
+        [tasksWebUrl]="upstreamUrls.tasksWeb"
+        (moveTask)="ws.moveBoardTask(tower().slug, $event.taskId, $event.status)"
+        (selectTask)="ws.selectedBoardTaskId.set($event.id)"
+        (createTaskClicked)="modalMode.set('OPEN_TASK')"
+      />
+    }
+
+    <!-- Row 3: Attached TimeLine + Seasons Feed History -->
+    @if (activeTab() === 'WORKSPACE' || activeTab() === 'TIMELINE' || activeTab() === 'FEED') {
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-5 items-start">
+        @if (activeTab() === 'WORKSPACE' || activeTab() === 'TIMELINE') {
+          <div [class]="activeTab() === 'TIMELINE' ? 'lg:col-span-2' : ''">
+            <app-tower-timeline-panel
+              [tower]="tower()"
+              [notes]="data?.timeline?.notes ?? []"
+              [upstream]="data?.upstreams?.timelines ?? null"
+              [universeWebUrl]="upstreamUrls.universeWeb"
+              [activeHeroLabel]="activeHeroLabel()"
+              [isSubmitting]="ws.isSubmitting()"
+              (postNote)="onPostTimelineNote($event)"
+            />
+          </div>
+        }
+
+        @if (activeTab() === 'WORKSPACE' || activeTab() === 'FEED') {
+          <div [class]="activeTab() === 'FEED' ? 'lg:col-span-2' : ''">
+            <app-tower-feed-history-panel
+              [tower]="tower()"
+              [feedHistory]="data?.feedHistory ?? null"
+              [upstream]="data?.upstreams?.seasons ?? null"
+              [isSyncing]="ws.isSyncingFeed()"
+              (syncFeed)="onSyncFeed()"
+            />
+          </div>
+        }
+      </div>
+    }
+  </div>
+
+  <!-- Tower Modals (Open Task, Transaction, Task Detail/Comments) -->
+  <app-tower-open-task-modal
+    [tower]="tower()"
+    [isOpen]="modalMode() === 'OPEN_TASK'"
+    [isSubmitting]="ws.isSubmitting()"
+    (closeModal)="modalMode.set(null)"
+    (submitTask)="onCreateOpenTask($event)"
+  />
+
+  <app-tower-transaction-modal
+    [tower]="tower()"
+    [isOpen]="modalMode() === 'TRANSACTION'"
+    [isSubmitting]="ws.isSubmitting()"
+    (closeModal)="modalMode.set(null)"
+    (submitTransaction)="onRecordTransaction($event)"
+  />
+
+  <app-tower-task-detail-modal
+    [task]="ws.selectedBoardTask()"
+    [boardColumns]="boardColumns()"
+    [activeHeroName]="store.activeCharacter()?.name ?? 'Участник'"
+    (closeModal)="ws.selectedBoardTaskId.set(null)"
+    (moveTaskStatus)="ws.moveBoardTask(tower().slug, $event.taskId, $event.status)"
+    (toggleTodo)="ws.toggleTodo(tower().slug, $event.taskId, $event.todoId, store.activeCharacter()?.name)"
+    (addComment)="ws.addTaskComment(tower().slug, $event.taskId, { authorAccountId: activeActorId(), body: $event.body })"
+  />
+</div>

@@ -6,7 +6,7 @@ async function bootstrap() {
   const app = await NestFactory.create(AppModule);
   app.setGlobalPrefix('api');
   app.enableCors({ origin: true, credentials: true });
-  const port = Number(process.env.PORT ?? 4320);
+  const port = Number(process.env.PORT ?? 3040);
   await app.listen(port, '0.0.0.0');
   console.log(`[Lemon Space API] listening on http://localhost:${port}/api/space/health`);
 }
