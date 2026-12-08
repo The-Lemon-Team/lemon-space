@@ -1,0 +1,12 @@
+const fs = require('fs');
+const file = process.argv[2];
+const p = JSON.parse(fs.readFileSync(file, 'utf8'));
+p.dependencies = p.dependencies || {};
+p.dependencies['@lemon/themes'] = 'file:../../vendor/lemon-themes';
+p.dependencies['@lemon/heroes-sdk'] = 'file:../../vendor/heroes-sdk';
+p.dependencies['@lemon/tasks-sdk'] = 'file:../../vendor/tasks-sdk';
+p.dependencies['@lemon/tasks-ui'] = 'file:../../vendor/tasks-ui';
+p.dependencies['@lemon/universe-ui'] = 'file:../../vendor/universe-ui';
+delete p.dependencies['lemon-universe'];
+fs.writeFileSync(file, JSON.stringify(p, null, 2));
+console.log('web deps rewritten:', Object.keys(p.dependencies).length, 'dependencies');

@@ -1,0 +1,55 @@
+name: lemon-space
+
+services:
+  api:
+    build:
+      context: .
+      dockerfile: docker/api/Dockerfile
+    image: lemon-space-api:latest
+    container_name: lemon-space-api
+    restart: unless-stopped
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    ports:
+      - "${API_PORT:-3040}:3040"
+    environment:
+      NODE_ENV: production
+      PORT: 3040
+      SPACE_JOURNAL_PATH: /app/data/world.jsonl
+      LEMON_ECONOMY_API_URL: ${LEMON_ECONOMY_API_URL:-http://host.docker.internal:3020/api}
+      LEMON_TASKS_API_URL: ${LEMON_TASKS_API_URL:-http://host.docker.internal:3030/api}
+      LEMON_TIMELINES_API_URL: ${LEMON_TIMELINES_API_URL:-http://host.docker.internal:3010/api}
+      LEMON_SEASONS_URL: ${LEMON_SEASONS_URL:-http://host.docker.internal:3001}
+      LEMON_SEASONS_TOKEN: ${LEMON_SEASONS_TOKEN:-lenta_adm_master_permanent_7f8a9b0c1d2e3f4a5b6c7d8e9f0a1b2c}
+      NO_PROXY: "localhost,127.0.0.1,api,host.docker.internal,192.168.1.100"
+      no_proxy: "localhost,127.0.0.1,api,host.docker.internal,192.168.1.100"
+    volumes:
+      - space-data:/app/data
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:3040/api/space/health || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+
+  web:
+    build:
+      context: .
+      dockerfile: docker/web/Dockerfile
+    image: lemon-space-web:latest
+    container_name: lemon-space-web
+    restart: unless-stopped
+    ports:
+      - "${WEB_PORT:-4240}:80"
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1/ || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+volumes:
+  space-data:
