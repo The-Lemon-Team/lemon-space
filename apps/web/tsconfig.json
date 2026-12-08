@@ -17,7 +17,11 @@
     "importHelpers": true,
     "target": "ES2022",
     "module": "ES2022",
-    "lib": ["ES2022", "dom"]
+    "lib": ["ES2022", "dom"],
+    "preserveSymlinks": true,
+    "paths": {
+      "@lemon/tasks-ui": ["./node_modules/@lemon/tasks-ui/src/index.ts"]
+    }
   },
   "angularCompilerOptions": {
     "enableI18nLegacyMessageIdFormat": false,

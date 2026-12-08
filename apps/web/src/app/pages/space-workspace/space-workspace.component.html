@@ -17,6 +17,18 @@
     </button>
     <button
       type="button"
+      (click)="setViewMode('IDEA_MAP')"
+      class="px-3 py-1.5 rounded-xl text-xs font-black cursor-pointer transition-colors"
+      [class]="
+        viewMode() === 'IDEA_MAP'
+          ? 'bg-primary text-on-primary'
+          : 'bg-tile text-text-main border border-tile-border hover:bg-control'
+      "
+    >
+      🗺️ Карта Идей
+    </button>
+    <button
+      type="button"
       (click)="setViewMode('LIST')"
       class="px-3 py-1.5 rounded-xl text-xs font-black cursor-pointer transition-colors"
       [class]="
@@ -40,6 +52,10 @@
       <app-space-canvas />
     </div>
     <app-space-pipe />
+  } @else if (viewMode() === 'IDEA_MAP') {
+    <div class="flex-1 min-w-0 h-full">
+      <app-idea-map-workspace />
+    </div>
   } @else {
     <div class="flex-1 min-w-0 h-full">
       <app-tower-simple-list

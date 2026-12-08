@@ -1,0 +1,130 @@
+<div class="relative w-full h-full overflow-hidden">
+  <!-- z-0 Themes Backdrop (Moon/Rocket, Palms/Sun/Fireflies, Christmas Tree/Santa/Snow) -->
+  <app-idea-map-backdrop [theme]="store.spaceCenter().theme" />
+
+  <!-- Top Center of Space Bus Overlay + Mode & Theme Switcher -->
+  <div class="absolute top-3 right-3 z-20 flex items-center gap-1.5 px-2.5 py-1 rounded-2xl bg-slate-900/92 backdrop-blur-md border border-slate-700/80 shadow-xl whitespace-nowrap">
+    <!-- Dual Map Switcher -->
+    <div class="flex items-center gap-0.5 bg-slate-950/75 p-0.5 rounded-xl border border-slate-800">
+      <button
+        type="button"
+        (click)="store.mapMode.set('stations')"
+        [class]="store.mapMode() === 'stations' ? 'bg-amber-400 text-slate-950 font-bold' : 'text-slate-300 hover:text-white'"
+        class="px-2 py-1 rounded-lg text-[11px] transition"
+      >
+        🛰️ Станции
+      </button>
+      <button
+        type="button"
+        (click)="store.mapMode.set('heroic')"
+        [class]="store.mapMode() === 'heroic' ? 'bg-amber-400 text-slate-950 font-bold' : 'text-slate-300 hover:text-white'"
+        class="px-2 py-1 rounded-lg text-[11px] transition"
+      >
+        🧭 Путь
+      </button>
+    </div>
+
+    <!-- Current Epoch + Radio -->
+    <div class="hidden xl:flex items-center gap-1.5 px-2 py-1 rounded-xl bg-slate-950/60 border border-slate-800 text-[11px] text-slate-200">
+      <span class="text-amber-300 font-semibold max-w-[170px] truncate">{{ store.spaceCenter().epochTitle }}</span>
+    </div>
+    <button
+      type="button"
+      (click)="store.toggleRadio()"
+      [title]="store.spaceCenter().radioStation"
+      class="px-2 py-1 rounded-xl bg-slate-800 hover:bg-slate-700 text-[11px] text-slate-100"
+    >
+      {{ store.spaceCenter().radioPlaying ? '🔊 ON' : '📻' }}
+    </button>
+
+    <!-- Theme Switcher -->
+    <div class="flex items-center gap-0.5 bg-slate-950/75 p-0.5 rounded-xl border border-slate-800">
+      @for (th of themes; track th.id) {
+        <button
+          type="button"
+          (click)="store.setTheme(th.id)"
+          [title]="th.label"
+          [class]="store.spaceCenter().theme === th.id ? 'bg-slate-800 text-amber-200 border-amber-400/40 border' : 'text-slate-400 hover:text-white'"
+          class="px-1.5 py-1 rounded-lg text-[11px] transition"
+        >
+          {{ th.label }}
+        </button>
+      }
+    </div>
+
+    <!-- Quick actions -->
+    <button
+      type="button"
+      (click)="store.createWaypointBranch.set({ parentId: null, originStationId: null })"
+      class="px-2.5 py-1 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-[11px] font-bold transition"
+    >
+      + Идея
+    </button>
+    <button
+      type="button"
+      (click)="store.showHallOfFameModal.set(true)"
+      class="px-2 py-1 rounded-xl bg-slate-800 hover:bg-slate-700 border border-amber-400/35 text-amber-200 text-[11px] font-semibold transition"
+    >
+      🏆 ({{ store.hallOfFame().length }})
+    </button>
+  </div>
+
+  <!-- Bottom announcement banner (#space-center bus feed) -->
+  <div class="absolute bottom-3 left-4 z-20 flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-900/85 backdrop-blur-sm border border-slate-700/70 text-xs text-slate-300 shadow-lg max-w-md">
+    <span class="px-1.5 py-0.5 rounded bg-amber-400/20 text-amber-300 font-semibold text-[10px]">#space-center</span>
+    <span class="truncate">{{ store.spaceCenter().announcement }}</span>
+    @if (store.isOffline()) {
+      <span class="px-1.5 py-0.5 rounded bg-slate-800 text-slate-400 text-[10px]">offline</span>
+    }
+  </div>
+
+  <!-- Interactive z-10 Canvas -->
+  <app-idea-map-canvas
+    [mode]="store.mapMode()"
+    [stations]="store.stations()"
+    [waypoints]="store.waypoints()"
+    [selectedKind]="store.selectedKind()"
+    [selectedId]="store.selectedId()"
+    [panX]="store.panX()"
+    [panY]="store.panY()"
+    [zoom]="store.zoom()"
+    (panChange)="store.panX.set($event.panX); store.panY.set($event.panY)"
+    (zoomChange)="store.zoom.set($event)"
+    (selectStation)="store.selectTarget('station', $event)"
+    (selectWaypoint)="store.selectTarget('waypoint', $event)"
+    (openHallOfFame)="store.showHallOfFameModal.set(true)"
+    (nodeMoved)="store.moveNode($event.kind, $event.id, $event.x, $event.y)"
+  />
+
+  <!-- Selected Node Inspector Drawer -->
+  @if (store.selectedStation() || store.selectedWaypoint()) {
+    <app-idea-map-inspector
+      [station]="store.selectedStation()"
+      [waypoint]="store.selectedWaypoint()"
+      [details]="store.targetDetails()"
+      [tasks]="store.detailTasks()"
+      [accounts]="store.taskAccounts()"
+      (closed)="store.closeInspector()"
+      (toggleResident)="store.toggleResident($event.stationId, $event.hero)"
+      (addNote)="store.addNote(store.selectedKind()!, store.selectedId()!, $event)"
+      (createTask)="store.attachNewTask(store.selectedKind()!, store.selectedId()!, $event.title, $event.priority)"
+      (toggleTodo)="store.toggleTaskTodo($event.taskId, $event.todoId)"
+      (changeStage)="store.setWaypointStage($event.waypointId, $event.stage)"
+      (addApproval)="store.addApproval($event.waypointId, { actorName: $event.actorName, verdict: $event.verdict, note: $event.note })"
+      (branchFromHere)="store.createWaypointBranch.set($event)"
+      (promoteToStation)="store.promoteWaypointToStation($event)"
+      (sendToHallOfFame)="onArchiveHallOfFame($event)"
+    />
+  }
+
+  <!-- Modals (Hall of Fame + Create Waypoint / Branch) -->
+  <app-idea-map-modals
+    [showHallOfFame]="store.showHallOfFameModal()"
+    [hallOfFame]="store.hallOfFame()"
+    [branchDraft]="store.createWaypointBranch()"
+    [stations]="store.stations()"
+    (closeHallOfFame)="store.showHallOfFameModal.set(false)"
+    (closeBranchModal)="store.createWaypointBranch.set(null)"
+    (createWaypoint)="store.createWaypoint($event)"
+  />
+</div>

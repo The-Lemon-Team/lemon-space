@@ -1,0 +1,115 @@
+.node-anchor {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  cursor: pointer;
+}
+
+.node-card {
+  position: relative;
+  width: 78px;
+  height: 78px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.2s ease, filter 0.2s ease;
+}
+
+.node-anchor:hover .node-card {
+  transform: scale(1.07);
+  filter: drop-shadow(0 0 12px rgba(250, 204, 21, 0.26));
+}
+
+.node-selected {
+  transform: scale(1.1);
+  filter: drop-shadow(0 0 16px rgba(250, 204, 21, 0.48));
+}
+
+.ring-orbit {
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  border: 2px dashed;
+  opacity: 0.78;
+  animation: orbit-spin 48s linear infinite;
+}
+
+.ring-paused {
+  animation-play-state: paused;
+  opacity: 0.45;
+}
+
+.inner-core {
+  width: 58px;
+  height: 58px;
+  border-radius: 9999px;
+  border: 2px solid;
+  background: #141a2e;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45);
+}
+
+.resident-count-badge {
+  position: absolute;
+  top: -4px;
+  right: -8px;
+  padding: 2px 7px;
+  border-radius: 9999px;
+  font-size: 11px;
+  font-weight: 700;
+  background: #1e293b;
+  color: #f8fafc;
+  border: 1.5px solid rgba(250, 204, 21, 0.6);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
+}
+
+.approval-badge {
+  position: absolute;
+  top: -4px;
+  right: -8px;
+  padding: 2px 7px;
+  border-radius: 9999px;
+  font-size: 10px;
+  font-weight: 700;
+  background: #1e293b;
+  color: #fde68a;
+  border: 1.5px solid rgba(251, 191, 36, 0.55);
+}
+
+.node-title {
+  margin-top: 6px;
+  max-width: 170px;
+  text-align: center;
+  font-size: 12px;
+  font-weight: 700;
+  color: #f1f5f9;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.85);
+}
+
+.node-subtitle {
+  margin-top: 2px;
+  max-width: 185px;
+  text-align: center;
+  font-size: 10px;
+  color: #cbd5e1;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.85);
+}
+
+.stage-pill {
+  margin-top: 4px;
+  padding: 2px 8px;
+  border-radius: 9999px;
+  border: 1px solid;
+  font-size: 10px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+@keyframes orbit-spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}

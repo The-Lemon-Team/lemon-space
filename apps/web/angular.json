@@ -20,6 +20,7 @@
             "index": "src/index.html",
             "browser": "src/main.ts",
             "polyfills": ["zone.js"],
+            "preserveSymlinks": true,
             "tsConfig": "tsconfig.app.json",
             "styles": ["src/styles.css"],
             "scripts": []

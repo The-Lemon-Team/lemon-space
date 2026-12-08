@@ -1,0 +1,84 @@
+@if (showHallOfFame()) {
+  <div
+    appModalOverlay
+    (overlayClose)="closeHallOfFame.emit()"
+    class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/75 backdrop-blur-sm p-4"
+  >
+    <div class="w-full max-w-xl rounded-2xl bg-slate-900 border border-amber-400/40 shadow-2xl text-slate-100 overflow-hidden">
+      <div class="flex items-center justify-between px-5 py-4 border-b border-slate-800">
+        <div>
+          <h3 class="font-bold text-base text-amber-200">🏆 Зал Славы & Хроники Эпох</h3>
+          <p class="text-xs text-slate-400">Автономный узел достижений без исходящих веток</p>
+        </div>
+        <button type="button" (click)="closeHallOfFame.emit()" class="px-2.5 py-1 rounded-lg text-slate-400 hover:bg-slate-800 hover:text-white">✕</button>
+      </div>
+      <div class="p-5 space-y-3 max-h-[65vh] overflow-y-auto">
+        @for (rec of hallOfFame(); track rec.id) {
+          <div class="p-3.5 rounded-xl bg-slate-800/70 border border-amber-400/25 space-y-1">
+            <div class="flex items-center justify-between text-xs">
+              <span class="text-amber-300 font-semibold">{{ rec.epochTitle }}</span>
+              <span class="px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-200">{{ rec.rewardText }}</span>
+            </div>
+            <div class="font-bold text-sm text-white">{{ rec.title }}</div>
+            <div class="text-xs text-slate-400">
+              Куратор: {{ rec.curatorName }} · 👍 {{ rec.approvalCount }}
+              @if (rec.promotedStationTitle) {
+                · Выросло в станцию «{{ rec.promotedStationTitle }}»
+              }
+            </div>
+          </div>
+        }
+      </div>
+    </div>
+  </div>
+}
+
+@if (branchDraft(); as draft) {
+  <div
+    appModalOverlay
+    (overlayClose)="closeBranchModal.emit()"
+    class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/75 backdrop-blur-sm p-4"
+  >
+    <div class="w-full max-w-md rounded-2xl bg-slate-900 border border-slate-700 shadow-2xl text-slate-100 overflow-hidden">
+      <div class="flex items-center justify-between px-5 py-3.5 border-b border-slate-800">
+        <h3 class="font-bold text-sm text-amber-200">🧭 Новая точка Героического Пути</h3>
+        <button type="button" (click)="closeBranchModal.emit()" class="px-2 py-1 rounded-lg text-slate-400 hover:bg-slate-800 hover:text-white">✕</button>
+      </div>
+      <div class="p-5 space-y-3 text-xs">
+        <div>
+          <label class="block text-slate-400 mb-1">Название идеи / точки</label>
+          <input [(ngModel)]="wpTitle" placeholder="Например: Интеграция DNA Stream" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700" />
+        </div>
+        <div>
+          <label class="block text-slate-400 mb-1">Краткий подзаголовок</label>
+          <input [(ngModel)]="wpSubtitle" placeholder="Что собирается в этой точке" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700" />
+        </div>
+        <div>
+          <label class="block text-slate-400 mb-1">Обоснование ответвления</label>
+          <textarea [(ngModel)]="wpRationale" rows="3" placeholder="Почему создаём эту ветку..." class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700"></textarea>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block text-slate-400 mb-1">Стартовый этап</label>
+            <select [(ngModel)]="wpStage" class="w-full px-2.5 py-2 rounded-xl bg-slate-950 border border-slate-700">
+              <option value="idea">💡 Идея</option>
+              <option value="active">🔥 В работе</option>
+              <option value="review">🔍 Приёмка</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-slate-400 mb-1">Куратор</label>
+            <input [(ngModel)]="wpCurator" class="w-full px-2.5 py-2 rounded-xl bg-slate-950 border border-slate-700" />
+          </div>
+        </div>
+        @if (draft.originStationId) {
+          <div class="text-[11px] text-slate-400">Исток: станция {{ draft.originStationId }}</div>
+        }
+      </div>
+      <div class="flex justify-end gap-2 px-5 py-3 border-t border-slate-800">
+        <button type="button" (click)="closeBranchModal.emit()" class="px-3 py-1.5 rounded-xl bg-slate-800 text-slate-300 text-xs">Отмена</button>
+        <button type="button" (click)="submitWaypoint()" class="px-4 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-bold">Создать точку</button>
+      </div>
+    </div>
+  </div>
+}

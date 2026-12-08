@@ -3,7 +3,11 @@ const lemonPreset = require('@lemon/themes/tailwind');
 
 module.exports = {
   presets: [lemonPreset.default ?? lemonPreset],
-  content: ['./src/**/*.{html,ts}'],
+  content: [
+    './src/**/*.{html,ts}',
+    './node_modules/@lemon/tasks-ui/src/**/*.{html,ts}',
+    './node_modules/@lemon/universe-ui/**/*.{html,mjs,js,ts}',
+  ],
   theme: {
     extend: {
       boxShadow: {

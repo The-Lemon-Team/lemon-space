@@ -1,0 +1,151 @@
+<div
+  class="relative w-full h-full z-10 overflow-hidden select-none cursor-grab active:cursor-grabbing"
+  (wheel)="onWheel($event)"
+  (pointerdown)="onCanvasPointerDown($event)"
+  (pointermove)="onPointerMove($event)"
+  (pointerup)="onPointerUp()"
+  (pointerleave)="onPointerUp()"
+>
+  <div
+    class="absolute left-1/2 top-1/2 will-change-transform"
+    [style.transform]="'translate(' + panX() + 'px, ' + panY() + 'px) scale(' + zoom() + ')'"
+  >
+    <!-- Connections SVG layer -->
+    <svg
+      class="absolute pointer-events-none overflow-visible"
+      style="left: -1000px; top: -1000px; width: 2000px; height: 2000px"
+      viewBox="0 0 2000 2000"
+    >
+      @if (mode() === 'stations') {
+        @for (edge of stationTethers(); track edge.id) {
+          <path
+            [attr.d]="edge.d"
+            fill="none"
+            [attr.stroke]="edge.stroke"
+            stroke-width="2"
+            stroke-opacity="0.45"
+            stroke-dasharray="6 5"
+          />
+        }
+      } @else {
+        @for (edge of heroicEdges(); track edge.id) {
+          <path
+            [attr.d]="edge.d"
+            fill="none"
+            [attr.stroke]="edge.stroke"
+            stroke-width="2.5"
+            stroke-opacity="0.7"
+            [attr.stroke-dasharray]="edge.dashed ? '6 5' : null"
+          />
+        }
+      }
+    </svg>
+
+    <!-- STATIONS MODE -->
+    @if (mode() === 'stations') {
+      @for (st of stations(); track st.id) {
+        <div
+          data-node-interactive="true"
+          class="node-anchor"
+          [style.left.px]="st.x"
+          [style.top.px]="st.y"
+          (pointerdown)="onNodePointerDown($event, 'station', st)"
+        >
+          <div
+            class="node-card"
+            [class.node-selected]="selectedKind() === 'station' && selectedId() === st.id"
+          >
+            <!-- 1 calm outer rotating contour + 1 inner opaque circle -->
+            <div class="ring-orbit" [style.border-color]="st.accent"></div>
+            <div class="inner-core" [style.border-color]="st.accent">
+              <span class="text-2xl leading-none">{{ st.emoji }}</span>
+            </div>
+
+            <!-- Unified single participant count circle on rim -->
+            <span
+              class="resident-count-badge"
+              [title]="'Участников на станции: ' + st.residents.length"
+            >
+              👥 {{ st.residents.length }}
+            </span>
+          </div>
+
+          <div class="node-title">{{ st.title }}</div>
+          <div class="node-subtitle">{{ residentNames(st) }}</div>
+        </div>
+      }
+
+      <!-- Standalone Hall of Fame Node -->
+      <div
+        data-node-interactive="true"
+        class="node-anchor"
+        style="left: 0px; top: 175px"
+        (click)="openHallOfFame.emit()"
+      >
+        <div class="node-card hof-card">
+          <div class="ring-orbit" style="border-color: #facc15"></div>
+          <div class="inner-core" style="border-color: #facc15">
+            <span class="text-2xl leading-none">🏆</span>
+          </div>
+        </div>
+        <div class="node-title text-amber-200">Зал Славы</div>
+        <div class="node-subtitle text-amber-300/80">Эпохи & Достижения</div>
+      </div>
+    }
+
+    <!-- HEROIC PATH MODE -->
+    @if (mode() === 'heroic') {
+      <!-- Faint origin station anchors for context -->
+      @for (anchor of anchorStations(); track anchor.id) {
+        <div
+          class="node-anchor opacity-45 pointer-events-none"
+          [style.left.px]="anchor.x"
+          [style.top.px]="anchor.y"
+        >
+          <div class="w-10 h-10 rounded-full border border-dashed flex items-center justify-center bg-slate-950/70" [style.border-color]="anchor.accent">
+            <span class="text-sm">{{ anchor.emoji }}</span>
+          </div>
+          <div class="text-[10px] text-slate-300 mt-1 whitespace-nowrap">{{ anchor.title }}</div>
+        </div>
+      }
+
+      @for (wp of waypoints(); track wp.id) {
+        <div
+          data-node-interactive="true"
+          class="node-anchor"
+          [style.left.px]="wp.x"
+          [style.top.px]="wp.y"
+          (pointerdown)="onNodePointerDown($event, 'waypoint', wp)"
+        >
+          <div
+            class="node-card"
+            [class.node-selected]="selectedKind() === 'waypoint' && selectedId() === wp.id"
+          >
+            <!-- Outer ring slowly rotates on active / done / review points -->
+            <div
+              class="ring-orbit"
+              [class.ring-paused]="wp.stage === 'rest'"
+              [style.border-color]="stageInfo(wp.stage).ring"
+            ></div>
+            <div class="inner-core" [style.border-color]="stageInfo(wp.stage).ring">
+              <span class="text-xl leading-none">{{ wp.emoji }}</span>
+            </div>
+            @if (wp.approvals.length > 0) {
+              <span class="approval-badge" title="Количество апрувов">👍 {{ wp.approvals.length }}</span>
+            }
+          </div>
+
+          <div class="node-title">{{ wp.title }}</div>
+          <div
+            class="stage-pill"
+            [style.background]="stageInfo(wp.stage).badgeBg"
+            [style.color]="stageInfo(wp.stage).text"
+            [style.border-color]="stageInfo(wp.stage).ring + '55'"
+          >
+            {{ stageInfo(wp.stage).icon }} {{ stageInfo(wp.stage).label }}
+          </div>
+        </div>
+      }
+    }
+  </div>
+</div>

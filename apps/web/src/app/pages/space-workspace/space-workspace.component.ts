@@ -3,15 +3,16 @@ import { RouterLink } from '@angular/router';
 import { SpaceCanvasComponent } from '../../components/space-canvas/space-canvas.component';
 import { SpacePipeComponent } from '../../components/space-pipe/space-pipe.component';
 import { TowerSimpleListComponent } from '../../components/tower/tower-simple-list.component';
+import { IdeaMapWorkspaceComponent } from '../../components/idea-map/idea-map-workspace.component';
 import { EconomyRealm } from '../../core/models/tower.models';
 import { TowerWorkspaceStore } from '../../core/services/tower-workspace.store';
 
-export type WorkspaceViewMode = 'CANVAS' | 'LIST';
+export type WorkspaceViewMode = 'CANVAS' | 'IDEA_MAP' | 'LIST';
 
 @Component({
   selector: 'app-space-workspace',
   standalone: true,
-  imports: [RouterLink, SpaceCanvasComponent, SpacePipeComponent, TowerSimpleListComponent],
+  imports: [RouterLink, SpaceCanvasComponent, SpacePipeComponent, TowerSimpleListComponent, IdeaMapWorkspaceComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './space-workspace.component.html',
 })
