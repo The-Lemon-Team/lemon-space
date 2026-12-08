@@ -57,6 +57,7 @@ export class TowerPageComponent implements OnDestroy {
 
   readonly allTowers = TOWER_DIRECTORY;
   readonly upstreamUrls = environment.upstreamUrls;
+  readonly heroesWebUrl = environment.upstreamUrls.heroesWeb;
   readonly activeTab = signal<TowerPageTab>('WORKSPACE');
   readonly modalMode = signal<'OPEN_TASK' | 'TRANSACTION' | null>(null);
 
@@ -67,6 +68,7 @@ export class TowerPageComponent implements OnDestroy {
     { id: 'TIMELINE', label: '🕒 Таймлайн' },
     { id: 'ECONOMY', label: '💰 Экономика' },
     { id: 'FEED', label: '🌊 Seasons' },
+    { id: 'SOCIAL', label: '🏛️ Профиль башни' },
   ];
 
   private readonly towerParam = toSignal(

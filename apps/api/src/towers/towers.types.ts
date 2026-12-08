@@ -193,6 +193,16 @@ export interface TowerFeedHistoryView {
   error?: string;
 }
 
+export interface TowerSocialView {
+  connected: boolean;
+  baseUrl: string;
+  error?: string;
+  tower: Record<string, any> | null;
+  heroes: any[];
+  achievements: any[];
+  assets: any[];
+}
+
 export interface TowerWorkspaceResponse {
   tower: TowerCatalogEntry;
   upstreams: {
@@ -200,6 +210,7 @@ export interface TowerWorkspaceResponse {
     tasks: UpstreamStatus;
     timelines: UpstreamStatus;
     seasons: UpstreamStatus;
+    heroes: UpstreamStatus;
   };
   economy: {
     towerCard: Record<string, any> | null;
@@ -217,4 +228,5 @@ export interface TowerWorkspaceResponse {
     notes: any[];
   };
   feedHistory: TowerFeedHistoryView;
+  social: TowerSocialView;
 }

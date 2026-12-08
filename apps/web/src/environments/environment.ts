@@ -10,5 +10,6 @@ export const environment = {
     economyWeb: isBrowser ? `http://${window.location.hostname}:4220` : 'http://localhost:4220',
     tasksWeb: isBrowser ? `http://${window.location.hostname}:4230` : 'http://localhost:4230',
     universeWeb: isBrowser ? `http://${window.location.hostname}:4210` : 'http://localhost:4210',
+    heroesWeb: isBrowser ? `http://${window.location.hostname}:4250` : 'http://localhost:4250',
   },
 };

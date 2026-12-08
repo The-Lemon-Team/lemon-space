@@ -73,6 +73,7 @@ export class TowersAggregatorService {
       tasksBoardRes,
       timelineBoardRes,
       timelineNotesRes,
+      heroesTowerRes,
       feedHistory,
     ] = await Promise.all([
       this.upstream.getEconomyTowerCard(tower.element, realm),
@@ -80,6 +81,7 @@ export class TowersAggregatorService {
       this.upstream.getTasksBoardByTower(tower.element),
       this.upstream.getTimelineBoard(tower.timelinesBoardId),
       this.upstream.getTimelineBoardNotes(tower.timelinesBoardId, 40),
+      this.upstream.getHeroesTower(tower.slug),
       this.seasons.getTowerFeedHistory(tower, { limit: opts?.feedLimit ?? 25 }),
     ]);
 
@@ -120,6 +122,11 @@ export class TowersAggregatorService {
           baseUrl: this.seasons.baseUrl,
           ...(feedHistory.error ? { error: feedHistory.error } : {}),
         },
+        heroes: {
+          connected: heroesTowerRes.ok,
+          baseUrl: this.upstream.urls.heroesApiUrl,
+          ...(heroesTowerRes.error ? { error: heroesTowerRes.error } : {}),
+        },
       },
       economy: {
         towerCard,
@@ -137,6 +144,17 @@ export class TowersAggregatorService {
         notes: timelineNotes,
       },
       feedHistory,
+      social: {
+        connected: heroesTowerRes.ok,
+        baseUrl: this.upstream.urls.heroesApiUrl,
+        ...(heroesTowerRes.error ? { error: heroesTowerRes.error } : {}),
+        tower: heroesTowerRes.data?.tower ?? null,
+        heroes: Array.isArray(heroesTowerRes.data?.heroes) ? heroesTowerRes.data.heroes : [],
+        achievements: Array.isArray(heroesTowerRes.data?.achievements)
+          ? heroesTowerRes.data.achievements
+          : [],
+        assets: Array.isArray(heroesTowerRes.data?.assets) ? heroesTowerRes.data.assets : [],
+      },
     };
   }
 

@@ -45,6 +45,9 @@
             <span [class]="w.upstreams.seasons.connected ? 'text-success' : 'text-text-muted'">
               {{ w.upstreams.seasons.connected ? '●' : '○' }} Seasons
             </span>
+            <span [class]="w.upstreams.heroes.connected ? 'text-success' : 'text-text-muted'">
+              {{ w.upstreams.heroes.connected ? '●' : '○' }} Heroes
+            </span>
           </div>
         }
         <a
@@ -222,6 +225,141 @@
       </div>
     }
   </div>
+
+    <!-- Row 4: Social tower profile (Lemon Heroes) -->
+    @if (activeTab() === 'SOCIAL') {
+      @if (data?.social; as social) {
+        <section class="platform-tile p-5 flex flex-col gap-5">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 class="text-lg font-black tracking-tight text-text-main">🏛️ Социальный профиль башни</h2>
+              <p class="text-xs text-text-secondary mt-0.5">
+                Лор, состав, достижения и галерея — из Lemon Heroes. Операционные данные остаются здесь.
+              </p>
+            </div>
+            <a
+              [href]="heroesWebUrl + '/towers/' + tower().slug"
+              target="_blank"
+              rel="noopener"
+              class="px-3 py-2 rounded-xl bg-primary-container border border-primary-border text-primary text-xs font-bold hover:opacity-90 transition-opacity"
+            >
+              Открыть в Lemon Heroes ↗
+            </a>
+          </div>
+
+          @if (!social.connected) {
+            <div class="p-3 rounded-xl bg-danger/10 border border-danger/40 text-xs text-danger font-medium">
+              Lemon Heroes недоступен ({{ social.baseUrl }}){{ social.error ? ': ' + social.error : '' }}.
+              Показаны только локальные данные башни.
+            </div>
+          }
+
+          <div class="flex flex-col gap-2">
+            <div class="flex items-center justify-between gap-2">
+              <h3 class="text-sm font-bold text-text-main">Состав башни</h3>
+              <span class="text-[10px] font-mono text-text-muted">{{ social.heroes.length }} героев</span>
+            </div>
+            @if (social.heroes.length === 0) {
+              <div class="p-3 rounded-xl bg-tile border border-tile-border text-xs text-text-muted">
+                В Lemon Heroes за башней пока не закреплены герои.
+              </div>
+            } @else {
+              <div class="flex flex-wrap gap-2">
+                @for (hero of social.heroes; track hero.id) {
+                  <div class="flex items-center gap-2 px-2.5 py-1.5 rounded-xl bg-tile border border-tile-border">
+                    <div class="w-8 h-8 rounded-lg bg-tile-subtle border border-tile-border flex items-center justify-center text-xs font-black text-text-main">
+                      {{ hero.name.charAt(0) }}
+                    </div>
+                    <div class="min-w-0">
+                      <div class="text-xs font-bold text-text-main truncate">{{ hero.name }}</div>
+                      <div class="text-[10px] text-text-muted truncate">{{ hero.title }}</div>
+                    </div>
+                  </div>
+                }
+              </div>
+            }
+          </div>
+
+          <div class="flex flex-col gap-2">
+            <div class="flex items-center justify-between gap-2">
+              <h3 class="text-sm font-bold text-text-main">Достижения</h3>
+              <span class="text-[10px] font-mono text-text-muted">{{ social.achievements.length }} наград</span>
+            </div>
+            @if (social.achievements.length === 0) {
+              <div class="p-3 rounded-xl bg-tile border border-tile-border text-xs text-text-muted">
+                У башни пока нет достижений — их выдают через Lemon Heroes (API/MCP).
+              </div>
+            } @else {
+              <div class="grid grid-cols-1 lg:grid-cols-2 gap-3">
+                @for (ach of social.achievements; track ach.id) {
+                  <article class="rounded-xl p-3 bg-tile border border-tile-border flex items-start gap-3">
+                    <img
+                      [src]="ach.imageUrl"
+                      [alt]="ach.title"
+                      class="w-14 h-14 rounded-xl object-cover border border-tile-border shrink-0"
+                    />
+                    <div class="min-w-0">
+                      <div class="flex items-center gap-1.5 flex-wrap">
+                        <span class="px-1.5 py-0.5 rounded-md text-[9px] font-mono font-bold bg-primary-container text-primary border border-primary-border">
+                          {{ ach.rarity }}
+                        </span>
+                        @if (ach.towerElement) {
+                          <span class="px-1.5 py-0.5 rounded-md text-[9px] font-mono bg-tile-subtle text-text-secondary border border-tile-border">
+                            {{ ach.towerElement }}
+                          </span>
+                        }
+                      </div>
+                      <h4 class="text-xs font-bold text-text-main mt-1">{{ ach.title }}</h4>
+                      <p class="text-[11px] text-text-secondary mt-0.5 line-clamp-2">{{ ach.description }}</p>
+                      <div class="flex flex-wrap gap-1 mt-1.5">
+                        @for (recipient of ach.recipients; track recipient.heroId) {
+                          <span class="px-1.5 py-0.5 rounded-md bg-tile-subtle border border-tile-border text-[9px] font-semibold text-text-secondary">
+                            {{ recipient.heroName }}
+                          </span>
+                        }
+                      </div>
+                    </div>
+                  </article>
+                }
+              </div>
+            }
+          </div>
+
+          <div class="flex flex-col gap-2">
+            <div class="flex items-center justify-between gap-2">
+              <h3 class="text-sm font-bold text-text-main">Галерея башни</h3>
+              <span class="text-[10px] font-mono text-text-muted">{{ social.assets.length }} ассетов</span>
+            </div>
+            @if (social.assets.length === 0) {
+              <div class="p-3 rounded-xl bg-tile border border-tile-border text-xs text-text-muted">
+                Галерея пуста — ассеты добавляются через Lemon Heroes (API/MCP).
+              </div>
+            } @else {
+              <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                @for (asset of social.assets; track asset.id) {
+                  <article class="rounded-xl overflow-hidden bg-tile border border-tile-border">
+                    <img
+                      [src]="asset.thumbnailUrl || asset.url"
+                      [alt]="asset.title"
+                      class="w-full h-36 object-cover bg-tile-subtle"
+                    />
+                    <div class="p-2.5">
+                      <div class="flex items-center justify-between gap-2">
+                        <h4 class="text-xs font-bold text-text-main truncate">{{ asset.title }}</h4>
+                        <span class="text-[9px] font-mono text-text-muted">{{ asset.kind }}</span>
+                      </div>
+                      @if (asset.description) {
+                        <p class="text-[10px] text-text-secondary mt-0.5 line-clamp-2">{{ asset.description }}</p>
+                      }
+                    </div>
+                  </article>
+                }
+              </div>
+            }
+          </div>
+        </section>
+      }
+    }
 
   <!-- Tower Modals (Open Task, Transaction, Task Detail/Comments) -->
   <app-tower-open-task-modal

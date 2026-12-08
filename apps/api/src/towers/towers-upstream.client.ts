@@ -11,6 +11,7 @@ export interface UpstreamUrlsConfig {
   economyApiUrl: string;
   tasksApiUrl: string;
   timelinesApiUrl: string;
+  heroesApiUrl: string;
 }
 
 @Injectable()
@@ -39,6 +40,11 @@ export class TowersUpstreamClient {
         opts?.urls?.timelinesApiUrl ||
         process.env.LEMON_TIMELINES_API_URL ||
         'http://127.0.0.1:3010/api'
+      ).replace(/\/+$/, ''),
+      heroesApiUrl: (
+        opts?.urls?.heroesApiUrl ||
+        process.env.LEMON_HEROES_API_URL ||
+        'http://127.0.0.1:3050/api'
       ).replace(/\/+$/, ''),
     };
     this.timeoutMs = opts?.timeoutMs ?? 3500;
@@ -189,6 +195,24 @@ export class TowersUpstreamClient {
     return this.requestJson<Record<string, any>>(
       `${this.urls.tasksApiUrl}/tasks/${encodeURIComponent(taskId)}/comments`,
       { method: 'POST', body: JSON.stringify(dto) },
+    );
+  }
+
+  /* ------------------------------ Lemon Heroes ------------------------------ */
+
+  getHeroesTower(towerSlug: string) {
+    return this.requestJson<Record<string, any>>(
+      `${this.urls.heroesApiUrl}/towers/${encodeURIComponent(towerSlug)}`,
+    );
+  }
+
+  listHeroesAchievements(tower?: string, heroId?: string) {
+    const params = new URLSearchParams();
+    if (tower) params.set('tower', tower);
+    if (heroId) params.set('heroId', heroId);
+    const qs = params.toString();
+    return this.requestJson<any[]>(
+      `${this.urls.heroesApiUrl}/achievements${qs ? `?${qs}` : ''}`,
     );
   }
 
