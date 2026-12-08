@@ -23,11 +23,12 @@
         <div class="px-3 py-2 rounded-xl bg-tile-subtle border border-tile-border space-y-1.5">
           <div class="flex items-center justify-between gap-2">
             <div class="flex items-center gap-2 min-w-0">
-              @if (p.avatarImageUrl) {
+              @if (avatarSrc(p.avatarImageUrl); as imgSrc) {
                 <img
-                  [src]="p.avatarImageUrl"
+                  [src]="imgSrc"
                   [alt]="p.displayName"
                   class="w-7 h-7 rounded-full object-cover border border-tile-border flex-shrink-0"
+                  (error)="onAvatarError(imgSrc)"
                 />
               } @else {
                 <span class="w-7 h-7 rounded-full bg-tile border border-tile-border flex items-center justify-center text-sm flex-shrink-0">

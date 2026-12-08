@@ -234,6 +234,17 @@ describe('HTTP API /api/space/towers (Phase 2 BFF)', () => {
       return jsonResponse({ id: 'note-created-1', ...body });
     }
 
+    // Lemon Heroes
+    if (url.includes(':3050/api/heroes')) {
+      return jsonResponse([
+        {
+          id: 'actor-ansy',
+          avatarIcon: 'ansy',
+          avatarImageUrl: '/api/media/ansy-hero-img/file/full',
+        },
+      ]);
+    }
+
     // Lemon Seasons (@lemon/seasons-neurons)
     if (url.includes(':3001/api/v1/feeds/space-tower-')) {
       if (url.includes('/notes')) {
@@ -324,6 +335,7 @@ describe('HTTP API /api/space/towers (Phase 2 BFF)', () => {
     expect(ansy).toBeTruthy();
     expect(ansy.sources).toEqual(['ECONOMY', 'TASKS']);
     expect(ansy.balances.AP).toBe(450);
+    expect(ansy.avatarImageUrl).toBe('/api/media/ansy-hero-img/file/full');
     expect(res.body.participants.some((p: any) => p.actorId === 'actor-akin')).toBe(true);
 
     // Open tasks unify TASKS TODO + ECONOMY OPEN + local SPACE_KERNEL OPEN

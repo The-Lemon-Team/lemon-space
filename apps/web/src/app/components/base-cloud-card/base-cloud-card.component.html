@@ -13,7 +13,8 @@
     }
 
     <div
-      (click)="openInspect.emit(base().id)"
+      (mousedown)="onCardMouseDown($event)"
+      (click)="onCardClick($event)"
       class="relative rounded-3xl border-2 shadow-lg overflow-hidden transition-transform duration-150 group-hover:-translate-y-0.5 cursor-pointer"
       [class]="cardBorderClass()"
     >

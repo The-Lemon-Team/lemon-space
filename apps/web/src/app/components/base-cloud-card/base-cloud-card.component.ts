@@ -27,6 +27,10 @@ export class BaseCloudCardComponent {
 
   readonly activeTaskIndex = signal<number>(0);
 
+  /** Смещение курсора (px), после которого press+release считается drag, а не кликом. */
+  private static readonly DRAG_CLICK_THRESHOLD_PX = 3;
+  private pressOrigin: { x: number; y: number } | null = null;
+
   readonly openTasks = computed<TaskItem[]>(() => {
     return this.detail()?.tasks.open ?? [];
   });
@@ -44,6 +48,27 @@ export class BaseCloudCardComponent {
     if (!task || !prof) return null;
     return prof.activeAssignments.find((a) => a.taskId === task.id) ?? null;
   });
+
+  /** Запоминаем точку нажатия, чтобы отличить клик по карточке от завершения drag&drop. */
+  onCardMouseDown(event: MouseEvent): void {
+    this.pressOrigin = { x: event.clientX, y: event.clientY };
+  }
+
+  onCardClick(event: MouseEvent): void {
+    const origin = this.pressOrigin;
+    this.pressOrigin = null;
+    if (
+      origin &&
+      (Math.abs(event.clientX - origin.x) > BaseCloudCardComponent.DRAG_CLICK_THRESHOLD_PX ||
+        Math.abs(event.clientY - origin.y) > BaseCloudCardComponent.DRAG_CLICK_THRESHOLD_PX)
+    ) {
+      // Станцию перетащили и «приземлили» — это простой drop, штаб не открываем.
+      event.stopPropagation();
+      event.preventDefault();
+      return;
+    }
+    this.openInspect.emit(this.base().id);
+  }
 
   prevTask(event: MouseEvent): void {
     event.stopPropagation();

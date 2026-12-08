@@ -74,6 +74,7 @@ export class TowersAggregatorService {
       timelineBoardRes,
       timelineNotesRes,
       feedHistory,
+      heroesRes,
     ] = await Promise.all([
       this.upstream.getEconomyTowerCard(tower.element, realm),
       this.upstream.listEconomyTransactions(tower.element, 40, realm),
@@ -81,6 +82,7 @@ export class TowersAggregatorService {
       this.upstream.getTimelineBoard(tower.timelinesBoardId),
       this.upstream.getTimelineBoardNotes(tower.timelinesBoardId, 40),
       this.seasons.getTowerFeedHistory(tower, { limit: opts?.feedLimit ?? 25 }),
+      this.upstream.listHeroes(),
     ]);
 
     const towerCard = econCardRes.data;
@@ -88,13 +90,14 @@ export class TowersAggregatorService {
     const tasksBoardData = tasksBoardRes.data;
     const boardTasks = Array.isArray(tasksBoardData?.tasks) ? tasksBoardData.tasks : [];
     const boardAccounts = Array.isArray(tasksBoardData?.accounts) ? tasksBoardData.accounts : [];
+    const heroes = Array.isArray(heroesRes.data) ? heroesRes.data : [];
     const timelineNotes = Array.isArray(timelineNotesRes.data)
       ? timelineNotesRes.data
       : Array.isArray((timelineNotesRes.data as any)?.items)
         ? (timelineNotesRes.data as any).items
         : [];
 
-    const participants = this.mergeParticipants(tower, towerCard, boardAccounts);
+    const participants = this.mergeParticipants(tower, towerCard, boardAccounts, heroes);
     const openTasks = this.collectOpenTasks(tower, boardTasks, towerCard);
 
     return {
@@ -536,6 +539,7 @@ export class TowersAggregatorService {
     tower: TowerCatalogEntry,
     towerCard: Record<string, any> | null,
     boardAccounts: any[],
+    heroes: Array<{ id?: string; avatarIcon?: string | null; avatarImageUrl?: string | null }> = [],
   ): TowerParticipantView[] {
     const byActor = new Map<string, TowerParticipantView>();
 
@@ -624,6 +628,17 @@ export class TowersAggregatorService {
           'SPACE_KERNEL',
         );
       }
+    }
+
+    const heroById = new Map<string, { avatarIcon?: string | null; avatarImageUrl?: string | null }>();
+    for (const h of heroes) {
+      if (h?.id) heroById.set(h.id, h);
+    }
+    for (const p of byActor.values()) {
+      const hero = heroById.get(p.actorId);
+      if (!hero) continue;
+      if (hero.avatarImageUrl) p.avatarImageUrl = hero.avatarImageUrl;
+      if (hero.avatarIcon && !p.avatarIcon) p.avatarIcon = hero.avatarIcon;
     }
 
     return Array.from(byActor.values());
