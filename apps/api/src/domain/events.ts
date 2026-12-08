@@ -1,13 +1,21 @@
 import {
   Actor,
   Assignment,
+  HallOfFameRecord,
+  HeroicWaypoint,
+  IdeaBoardNote,
   LedgerEntry,
   ParticipantSource,
   Project,
   Signal,
+  SpaceCenterState,
+  StationNode,
+  StationResident,
   Task,
   TaskDraft,
   TowerClass,
+  WaypointApproval,
+  WaypointStage,
 } from './types';
 
 export interface AssignmentRef {
@@ -67,6 +75,28 @@ export interface EventMap {
   PROJECT_CREATED: { project: Project };
   PROJECT_STEP_DONE: { projectId: string; stepId: string; baseId: string };
   PROJECT_COMPLETED: { projectId: string; baseId: string };
+
+  STATION_NODE_UPSERTED: { station: StationNode };
+  STATION_NODE_MOVED: { stationId: string; x: number; y: number };
+  STATION_RESIDENT_TOGGLED: {
+    stationId: string;
+    resident: StationResident;
+    action: 'JOIN' | 'LEAVE';
+  };
+  STATION_NOTE_ADDED: { stationId: string; note: IdeaBoardNote };
+  WAYPOINT_CREATED: { waypoint: HeroicWaypoint };
+  WAYPOINT_MOVED: { waypointId: string; x: number; y: number };
+  WAYPOINT_STAGE_SET: { waypointId: string; stage: WaypointStage };
+  WAYPOINT_APPROVAL_ADDED: { waypointId: string; approval: WaypointApproval };
+  WAYPOINT_NOTE_ADDED: { waypointId: string; note: IdeaBoardNote };
+  IDEA_TASK_ATTACHED: {
+    targetKind: 'station' | 'waypoint';
+    targetId: string;
+    taskId: string;
+  };
+  WAYPOINT_GRADUATED_TO_STATION: { waypointId: string; station: StationNode };
+  HALL_OF_FAME_RECORDED: { record: HallOfFameRecord; nextEpochTitle?: string };
+  SPACE_CENTER_UPDATED: Partial<SpaceCenterState>;
 }
 
 export type EventType = keyof EventMap;

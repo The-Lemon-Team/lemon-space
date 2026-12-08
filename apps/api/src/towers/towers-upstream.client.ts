@@ -11,6 +11,8 @@ export interface UpstreamUrlsConfig {
   economyApiUrl: string;
   tasksApiUrl: string;
   timelinesApiUrl: string;
+  heroesApiUrl: string;
+  boardsApiUrl: string;
 }
 
 @Injectable()
@@ -39,6 +41,16 @@ export class TowersUpstreamClient {
         opts?.urls?.timelinesApiUrl ||
         process.env.LEMON_TIMELINES_API_URL ||
         'http://127.0.0.1:3010/api'
+      ).replace(/\/+$/, ''),
+      heroesApiUrl: (
+        opts?.urls?.heroesApiUrl ||
+        process.env.LEMON_HEROES_API_URL ||
+        'http://127.0.0.1:3050/api'
+      ).replace(/\/+$/, ''),
+      boardsApiUrl: (
+        opts?.urls?.boardsApiUrl ||
+        process.env.LEMON_BOARDS_API_URL ||
+        'http://127.0.0.1:3060/api'
       ).replace(/\/+$/, ''),
     };
     this.timeoutMs = opts?.timeoutMs ?? 3500;
@@ -211,5 +223,64 @@ export class TowersUpstreamClient {
       method: 'POST',
       body: JSON.stringify(dto),
     });
+  }
+
+  /* ------------------------------- Lemon Heroes ----------------------------- */
+
+  listHeroes() {
+    return this.requestJson<Array<{ id: string; avatarIcon?: string | null; avatarImageUrl?: string | null }>>(
+      `${this.urls.heroesApiUrl}/heroes`,
+    );
+  }
+
+  listHeroesTowers() {
+    return this.requestJson<any[]>(`${this.urls.heroesApiUrl}/towers`);
+  }
+
+  getHeroTower(slugOrElement: string) {
+    return this.requestJson<Record<string, any>>(
+      `${this.urls.heroesApiUrl}/towers/${encodeURIComponent(slugOrElement)}`,
+    );
+  }
+
+  getHeroTowerAssets(slugOrElement: string) {
+    return this.requestJson<any[]>(
+      `${this.urls.heroesApiUrl}/towers/${encodeURIComponent(slugOrElement)}/assets`,
+    );
+  }
+
+  getHeroTowerAchievements(slugOrElement: string) {
+    return this.requestJson<any[]>(
+      `${this.urls.heroesApiUrl}/towers/${encodeURIComponent(slugOrElement)}/achievements`,
+    );
+  }
+
+  /* ------------------------------- Lemon Boards ----------------------------- */
+
+  getBoardNotes(slug: string, limit = 30) {
+    return this.requestJson<any[]>(
+      `${this.urls.boardsApiUrl}/boards/${encodeURIComponent(slug)}/notes?limit=${limit}&sort=recent`,
+    );
+  }
+
+  ensureBoard(slug: string, title: string, description?: string) {
+    return this.requestJson<Record<string, any>>(`${this.urls.boardsApiUrl}/boards`, {
+      method: 'POST',
+      body: JSON.stringify({
+        slug,
+        title,
+        description: description ?? undefined,
+        mode: 'SIMPLE',
+        privacy: 'PUBLIC',
+        allowAgents: true,
+      }),
+    });
+  }
+
+  createBoardNote(slug: string, dto: Record<string, any>) {
+    return this.requestJson<Record<string, any>>(
+      `${this.urls.boardsApiUrl}/boards/${encodeURIComponent(slug)}/notes`,
+      { method: 'POST', body: JSON.stringify(dto) },
+    );
   }
 }

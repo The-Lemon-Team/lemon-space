@@ -1,3 +1,4 @@
+import { ensureIdeaMapSeeded } from './idea-map.seed';
 import { SpaceService } from './space.service';
 
 /**
@@ -6,6 +7,7 @@ import { SpaceService } from './space.service';
  * проект башни Воздуха на 5 шагов, реакции на #C++, ротации и первые сообщения в трубу.
  */
 export function ensureSeeded(svc: SpaceService): void {
+  ensureIdeaMapSeeded(svc.kernel);
   if (svc.kernel.world.players.size > 0) return;
 
   const master = svc.registerPlayer({

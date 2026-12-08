@@ -2,6 +2,8 @@ import { DomainEvent, eventActor } from './events';
 import {
   Assignment,
   Character,
+  HallOfFameRecord,
+  HeroicWaypoint,
   HistoryEntry,
   LedgerEntry,
   Participant,
@@ -10,6 +12,8 @@ import {
   Rotation,
   Signal,
   SpaceBase,
+  SpaceCenterState,
+  StationNode,
   Task,
 } from './types';
 
@@ -28,6 +32,18 @@ export class World {
   readonly assignments = new Map<string, Assignment>();
   readonly rotations = new Map<string, Rotation>();
   readonly projects = new Map<string, Project>();
+  readonly stationNodes = new Map<string, StationNode>();
+  readonly waypoints = new Map<string, HeroicWaypoint>();
+  readonly hallOfFame: HallOfFameRecord[] = [];
+  spaceCenter: SpaceCenterState = {
+    epochTitle: 'Эпоха 3: Орбита Идей & Башни',
+    epochNumber: 3,
+    theme: 'cosmos',
+    radioStation: 'Лимонное Радио · Lo-Fi Orbit',
+    radioPlaying: false,
+    announcement: 'Открыт набор на станции GEN-26, feed-watchers и lemon-seasons!',
+    updatedAt: 0,
+  };
   participants: Participant[] = [];
   readonly signals: Signal[] = [];
   readonly ledger: LedgerEntry[] = [];
@@ -303,6 +319,117 @@ export class World {
       case 'PROJECT_COMPLETED': {
         const p = this.projects.get(ev.data.projectId);
         if (p) p.status = 'DONE';
+        return;
+      }
+      case 'STATION_NODE_UPSERTED': {
+        this.stationNodes.set(ev.data.station.id, structuredClone(ev.data.station));
+        return;
+      }
+      case 'STATION_NODE_MOVED': {
+        const st = this.stationNodes.get(ev.data.stationId);
+        if (st) {
+          st.x = ev.data.x;
+          st.y = ev.data.y;
+        }
+        return;
+      }
+      case 'STATION_RESIDENT_TOGGLED': {
+        const st = this.stationNodes.get(ev.data.stationId);
+        if (!st) return;
+        st.residents = st.residents.filter((r) => r.actorId !== ev.data.resident.actorId);
+        if (ev.data.action === 'JOIN') {
+          st.residents.push({ ...ev.data.resident });
+        }
+        return;
+      }
+      case 'STATION_NOTE_ADDED': {
+        const st = this.stationNodes.get(ev.data.stationId);
+        if (st) st.localNotes.unshift({ ...ev.data.note, tags: [...ev.data.note.tags] });
+        return;
+      }
+      case 'WAYPOINT_CREATED': {
+        this.waypoints.set(ev.data.waypoint.id, structuredClone(ev.data.waypoint));
+        return;
+      }
+      case 'WAYPOINT_MOVED': {
+        const wp = this.waypoints.get(ev.data.waypointId);
+        if (wp) {
+          wp.x = ev.data.x;
+          wp.y = ev.data.y;
+          wp.updatedAt = ev.at;
+        }
+        return;
+      }
+      case 'WAYPOINT_STAGE_SET': {
+        const wp = this.waypoints.get(ev.data.waypointId);
+        if (wp) {
+          wp.stage = ev.data.stage;
+          wp.updatedAt = ev.at;
+        }
+        return;
+      }
+      case 'WAYPOINT_APPROVAL_ADDED': {
+        const wp = this.waypoints.get(ev.data.waypointId);
+        if (wp) {
+          wp.approvals.push({ ...ev.data.approval });
+          wp.updatedAt = ev.at;
+        }
+        return;
+      }
+      case 'WAYPOINT_NOTE_ADDED': {
+        const wp = this.waypoints.get(ev.data.waypointId);
+        if (wp) {
+          wp.localNotes.unshift({ ...ev.data.note, tags: [...ev.data.note.tags] });
+          wp.updatedAt = ev.at;
+        }
+        return;
+      }
+      case 'IDEA_TASK_ATTACHED': {
+        const target =
+          ev.data.targetKind === 'station'
+            ? this.stationNodes.get(ev.data.targetId)
+            : this.waypoints.get(ev.data.targetId);
+        if (target && !target.attachedTaskIds.includes(ev.data.taskId)) {
+          target.attachedTaskIds.push(ev.data.taskId);
+        }
+        return;
+      }
+      case 'WAYPOINT_GRADUATED_TO_STATION': {
+        const wp = this.waypoints.get(ev.data.waypointId);
+        if (wp) {
+          wp.stage = 'done';
+          wp.promotedStationId = ev.data.station.id;
+          wp.updatedAt = ev.at;
+        }
+        this.stationNodes.set(ev.data.station.id, structuredClone(ev.data.station));
+        return;
+      }
+      case 'HALL_OF_FAME_RECORDED': {
+        this.hallOfFame.unshift({ ...ev.data.record });
+        if (ev.data.record.waypointId) {
+          const wp = this.waypoints.get(ev.data.record.waypointId);
+          if (wp) {
+            wp.archivedInHallOfFame = true;
+            wp.stage = 'done';
+            wp.updatedAt = ev.at;
+          }
+        }
+        if (ev.data.nextEpochTitle) {
+          this.spaceCenter = {
+            ...this.spaceCenter,
+            epochTitle: ev.data.nextEpochTitle,
+            epochNumber: this.spaceCenter.epochNumber + 1,
+            updatedAt: ev.at,
+          };
+        }
+        return;
+      }
+      case 'SPACE_CENTER_UPDATED': {
+        this.spaceCenter = {
+          ...this.spaceCenter,
+          ...ev.data,
+          updatedAt: ev.at,
+        };
         return;
       }
       default:

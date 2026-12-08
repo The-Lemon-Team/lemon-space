@@ -47,6 +47,20 @@ const ROUTES: Record<EventType, Route> = {
   PROJECT_CREATED: { type: 'FLOW_TRIGGER', flowType: 'FSM', category: 'projects' },
   PROJECT_STEP_DONE: { type: 'TASK_STATUS_CHANGED', flowType: 'FSM', category: 'projects' },
   PROJECT_COMPLETED: { type: 'TASK_STATUS_CHANGED', flowType: 'FSM', category: 'projects' },
+
+  STATION_NODE_UPSERTED: { type: 'CONTEXT_UPDATED', flowType: 'CONTEXT', category: 'stations' },
+  STATION_NODE_MOVED: { type: 'CONTEXT_UPDATED', flowType: 'CONTEXT', category: 'stations' },
+  STATION_RESIDENT_TOGGLED: { type: 'CONTEXT_UPDATED', flowType: 'CONTEXT', category: 'stations' },
+  STATION_NOTE_ADDED: { type: 'CHRONICLE_EVENT', flowType: 'OBSERVER', category: 'stations' },
+  WAYPOINT_CREATED: { type: 'FLOW_TRIGGER', flowType: 'FSM', category: 'heroic-path' },
+  WAYPOINT_MOVED: { type: 'CONTEXT_UPDATED', flowType: 'CONTEXT', category: 'heroic-path' },
+  WAYPOINT_STAGE_SET: { type: 'TASK_STATUS_CHANGED', flowType: 'FSM', category: 'heroic-path' },
+  WAYPOINT_APPROVAL_ADDED: { type: 'AGENT_DECISION', flowType: 'PROJECTION', category: 'heroic-path' },
+  WAYPOINT_NOTE_ADDED: { type: 'CHRONICLE_EVENT', flowType: 'OBSERVER', category: 'heroic-path' },
+  IDEA_TASK_ATTACHED: { type: 'TASK_STATUS_CHANGED', flowType: 'FSM', category: 'heroic-path' },
+  WAYPOINT_GRADUATED_TO_STATION: { type: 'FLOW_TRIGGER', flowType: 'FSM', category: 'stations' },
+  HALL_OF_FAME_RECORDED: { type: 'DAILY_DIGEST_COMMITTED', flowType: 'PROJECTION', category: 'hall-of-fame' },
+  SPACE_CENTER_UPDATED: { type: 'CONTEXT_UPDATED', flowType: 'CONTEXT', category: 'space-center' },
 };
 
 const ALL_IMPULSE_TYPES: FlowImpulseType[] = [

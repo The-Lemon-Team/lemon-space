@@ -211,3 +211,110 @@ export interface HistoryEntry {
   characterId?: string | null;
   baseId?: string | null;
 }
+
+// ====================================================================
+// Idea Map (Stations + Heroic Path + Space Center + Hall of Fame)
+// ====================================================================
+
+export type SpaceTheme = 'cosmos' | 'jungle' | 'newyear';
+
+export type StationKind = 'emitter' | 'tower' | 'project';
+
+export type WaypointStage = 'idea' | 'active' | 'review' | 'done' | 'rest';
+
+export type TowerAffiliation = TowerClass | 'GENESIS';
+
+export interface StationResident {
+  actorId: string;
+  name: string;
+  emoji: string;
+  towerElement: TowerAffiliation;
+  role?: string | null;
+}
+
+export interface IdeaBoardNote {
+  id: string;
+  title: string | null;
+  content: string;
+  style: string;
+  semanticType: 'thought' | 'proposal' | 'action';
+  actorId: string | null;
+  actorName: string | null;
+  tags: string[];
+  createdAt: string;
+}
+
+export interface WaypointApproval {
+  id: string;
+  actorId: string;
+  actorName: string;
+  verdict: 'APPROVED' | 'NEEDS_WORK' | 'COMMENT';
+  note: string;
+  at: number;
+}
+
+export interface StationNode {
+  id: string;
+  kind: StationKind;
+  title: string;
+  subtitle: string;
+  towerElement: TowerAffiliation | null;
+  emoji: string;
+  accent: string;
+  x: number;
+  y: number;
+  residents: StationResident[];
+  tasksBoardId: string | null;
+  attachedTaskIds: string[];
+  lemonBoardsSlug: string | null;
+  localNotes: IdeaBoardNote[];
+  progressPct: number;
+  promotedFromWaypointId: string | null;
+  createdAt: number;
+}
+
+export interface HeroicWaypoint {
+  id: string;
+  title: string;
+  subtitle: string;
+  emoji: string;
+  x: number;
+  y: number;
+  stage: WaypointStage;
+  parentId: string | null;
+  originStationId: string | null;
+  rationale: string;
+  curatorActorId: string | null;
+  curatorName: string;
+  approvals: WaypointApproval[];
+  tasksBoardId: string | null;
+  attachedTaskIds: string[];
+  lemonBoardsSlug: string | null;
+  localNotes: IdeaBoardNote[];
+  promotedStationId: string | null;
+  archivedInHallOfFame: boolean;
+  createdAt: number;
+  updatedAt: number;
+}
+
+export interface HallOfFameRecord {
+  id: string;
+  waypointId: string | null;
+  title: string;
+  epochTitle: string;
+  curatorName: string;
+  rewardText: string;
+  approvalCount: number;
+  promotedStationTitle: string | null;
+  achievedAt: number;
+}
+
+export interface SpaceCenterState {
+  epochTitle: string;
+  epochNumber: number;
+  theme: SpaceTheme;
+  radioStation: string;
+  radioPlaying: boolean;
+  announcement: string;
+  updatedAt: number;
+}

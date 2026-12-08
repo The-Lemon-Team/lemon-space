@@ -8,6 +8,8 @@ import { TowersAggregatorService } from '../towers/towers-aggregator.service';
 import { TowersSeasonsService } from '../towers/towers-seasons.service';
 import { TowersUpstreamClient } from '../towers/towers-upstream.client';
 import { TowersController } from '../towers/towers.controller';
+import { IdeaMapController } from '../idea-map/idea-map.controller';
+import { IdeaMapService } from '../idea-map/idea-map.service';
 import { DomainExceptionFilter } from './domain-exception.filter';
 import { SPACE_TOKEN, SpaceController } from './space.controller';
 
@@ -21,7 +23,7 @@ export function buildDefaultSpace(): Space {
 }
 
 @Module({
-  controllers: [SpaceController, TowersController],
+  controllers: [SpaceController, TowersController, IdeaMapController],
   providers: [
     {
       provide: SPACE_TOKEN,
@@ -36,6 +38,7 @@ export function buildDefaultSpace(): Space {
       useFactory: () => new TowersSeasonsService(),
     },
     TowersAggregatorService,
+    IdeaMapService,
     {
       provide: APP_FILTER,
       useClass: DomainExceptionFilter,
