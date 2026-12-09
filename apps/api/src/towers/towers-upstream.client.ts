@@ -204,6 +204,24 @@ export class TowersUpstreamClient {
     );
   }
 
+  /* ------------------------------ Lemon Heroes ------------------------------ */
+
+  getHeroesTower(towerSlug: string) {
+    return this.requestJson<Record<string, any>>(
+      `${this.urls.heroesApiUrl}/towers/${encodeURIComponent(towerSlug)}`,
+    );
+  }
+
+  listHeroesAchievements(tower?: string, heroId?: string) {
+    const params = new URLSearchParams();
+    if (tower) params.set('tower', tower);
+    if (heroId) params.set('heroId', heroId);
+    const qs = params.toString();
+    return this.requestJson<any[]>(
+      `${this.urls.heroesApiUrl}/achievements${qs ? `?${qs}` : ''}`,
+    );
+  }
+
   /* -------------------------- Lemon Universe TimeLines ---------------------- */
 
   getTimelineBoard(boardIdOrSlug: string) {

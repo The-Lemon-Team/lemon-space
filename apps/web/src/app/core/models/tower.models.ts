@@ -1,6 +1,6 @@
 export type TowerElement = 'GENESIS' | 'EARTH' | 'WATER' | 'FIRE' | 'AIR';
 export type EconomyRealm = 'live' | 'sandbox';
-export type TowerPageTab = 'WORKSPACE' | 'OPEN_TASKS' | 'BOARD' | 'TIMELINE' | 'ECONOMY' | 'FEED';
+export type TowerPageTab = 'WORKSPACE' | 'OPEN_TASKS' | 'BOARD' | 'TIMELINE' | 'ECONOMY' | 'FEED' | 'SOCIAL';
 
 export interface TowerDirectoryEntry {
   element: TowerElement;
@@ -300,6 +300,62 @@ export interface TowerEconomyCardData {
   lots?: any[];
 }
 
+export interface TowerSocialRecipient {
+  heroId: string;
+  heroName: string;
+  heroHandle: string;
+  heroAvatarIcon: string;
+  heroAvatarImageUrl: string | null;
+  role: string;
+}
+
+export interface TowerSocialAchievement {
+  id: string;
+  towerElement: string | null;
+  title: string;
+  description: string;
+  imageUrl: string;
+  badgeIcon: string | null;
+  rarity: string;
+  awardedByName: string;
+  recipients: TowerSocialRecipient[];
+  createdAt: string;
+}
+
+export interface TowerSocialAsset {
+  id: string;
+  towerElement: string;
+  title: string;
+  description: string | null;
+  kind: string;
+  url: string;
+  thumbnailUrl: string | null;
+  mediaAssetId: string | null;
+  tags: string[];
+  createdAt: string;
+}
+
+export interface TowerSocialHero {
+  id: string;
+  handle: string;
+  name: string;
+  title: string;
+  avatarIcon: string;
+  avatarImageUrl: string | null;
+  rankLabel: string;
+  tower?: string;
+}
+
+export interface TowerSocialView {
+  connected: boolean;
+  baseUrl: string;
+  error?: string;
+  tower: Record<string, any> | null;
+  heroes: TowerSocialHero[];
+  achievements: TowerSocialAchievement[];
+  assets: TowerSocialAsset[];
+}
+
 export interface TowerWorkspaceResponse {
   tower: TowerDirectoryEntry;
   upstreams: {
@@ -307,6 +363,7 @@ export interface TowerWorkspaceResponse {
     tasks: UpstreamStatus;
     timelines: UpstreamStatus;
     seasons: UpstreamStatus;
+    heroes: UpstreamStatus;
   };
   economy: {
     towerCard: TowerEconomyCardData | null;
@@ -330,4 +387,5 @@ export interface TowerWorkspaceResponse {
     notes: TowerTimelineNote[];
   };
   feedHistory: TowerFeedHistoryView;
+  social: TowerSocialView;
 }
