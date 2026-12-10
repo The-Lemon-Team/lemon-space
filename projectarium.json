@@ -1,0 +1,79 @@
+{
+  "$schema": "https://raw.githubusercontent.com/The-Lemon-Team/lemon-projectarium/master/schemas/projectarium.schema.json",
+  "projectId": "stand-lemon-space-mx0et6tg",
+  "projectName": "Lemon Space",
+  "projectSlug": "lemon-space",
+  "neuronWorkspace": "workspace.lemon-space",
+  "projectToken": "proj_lemon-space_iui5vx",
+  "ports": {
+    "web": 4240,
+    "api": 3040,
+    "shard": 4328
+  },
+  "environment": "production",
+  "networkMode": "lan",
+  "cluster": {
+    "projectariumUrl": "http://192.168.1.100:3200",
+    "projectariumCockpit": "http://192.168.1.100:4205",
+    "portShieldStatus": "PROTECTED",
+    "collisionFreeVerified": true
+  },
+  "apps": [
+    {
+      "id": "app-lemon-space-api",
+      "appName": "Lemon Space API",
+      "port": 3040,
+      "healthUrl": "http://192.168.1.100:3040/api/space/health",
+      "devUrl": "http://localhost:3040/api",
+      "framework": "NestJS + Core Combinator + Aggregator BFF",
+      "role": "api",
+      "status": "ONLINE",
+      "description": "Tower Pages BFF, Idea Map, Space Kernel, Open Tasks & Seasons Feed Sync"
+    },
+    {
+      "id": "app-lemon-space-web",
+      "appName": "Lemon Space Web UI",
+      "port": 4240,
+      "healthUrl": "http://192.168.1.100:4240/",
+      "devUrl": "http://localhost:4240",
+      "framework": "Angular 18 Standalone + Tailwind CSS + @lemon/themes",
+      "role": "web",
+      "status": "ONLINE",
+      "description": "Space Canvas, Individual Tower Workspaces, Idea Map & Tasks Market"
+    },
+    {
+      "id": "app-lemon-space-mxa4xno3",
+      "appName": "lemon-core-shard",
+      "port": 4328,
+      "healthUrl": "http://192.168.1.100:4328/api/shard/health",
+      "devUrl": "http://localhost:4328/api",
+      "framework": "NestJS + Core Combinator + PostgreSQL + NATS",
+      "role": "core-shard",
+      "status": "ONLINE",
+      "description": "Dedicated Lemon Core Shard (shard-lemon-space-01) for Lemon Space flows & projections"
+    }
+  ],
+  "internalApps": [
+    { "id": "space:canvas", "name": "Space Canvas", "route": "/", "category": "hub" },
+    { "id": "space:tower", "name": "Tower Workspace", "route": "/towers/:tower", "category": "productivity" },
+    { "id": "space:market", "name": "Tasks Market", "route": "/market", "category": "productivity" }
+  ],
+  "context": {
+    "domain": "Atomic Tower Bases, Space Canvas, Idea Map & Cosmic Time Pipe",
+    "stack": [
+      "Angular 18",
+      "NestJS",
+      "Core Combinator",
+      "Tailwind CSS",
+      "@lemon/themes",
+      "@lemon/heroes-sdk",
+      "@lemon/tasks-sdk",
+      "@lemon/tasks-ui",
+      "@lemon/universe-ui",
+      "@lemon/seasons-neurons",
+      "Docker"
+    ],
+    "description": "Космос башен (Earth/Water/Fire/Air), карта идей, рынок задач и агрегация с Lemon Economy, Tasks, TimeLines, Heroes и Seasons."
+  },
+  "registeredAt": "2026-11-28T12:51:43.684Z"
+}
