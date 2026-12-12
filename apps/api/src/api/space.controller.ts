@@ -12,7 +12,17 @@ import {
 } from '@nestjs/common';
 import { Observable, map } from 'rxjs';
 import { TOWERS } from '../domain/catalog';
-import { ParticipantSource, ProjectStepDef, TaskDraft, TowerClass } from '../domain/types';
+import {
+  AchievementRarity,
+  ChronicleCategory,
+  EpochPalette,
+  EpochStatus,
+  ParticipantSource,
+  ProjectStepDef,
+  SpaceTheme,
+  TaskDraft,
+  TowerClass,
+} from '../domain/types';
 import { Space } from '../kernel/create-space';
 
 export const SPACE_TOKEN = Symbol('SPACE_TOKEN');
@@ -46,12 +56,21 @@ export class SpaceController {
       towers: TOWERS,
       players,
       activeProfile: activePlayer ? this.svc.profile(activePlayer.id) : null,
+      characters: this.svc.listCharacters(),
       map: bases,
       baseDetails: Object.fromEntries(bases.map((b) => [b.id, this.svc.baseView(b.id)])),
       hub: {
         counters: this.svc.hubCounters(),
         signals: this.svc.listSignals({ limit: 80 }),
       },
+      epochs: this.svc.listEpochs(),
+      epochsContext: this.svc.activeEpochsContext(),
+      themes: this.svc.listThemes(),
+      achievements: {
+        definitions: this.svc.listAchievementDefinitions(),
+        issued: this.svc.listIssuedAchievements({ limit: 60 }),
+      },
+      chronicle: this.svc.listChronicle({ limit: 60 }),
       combinator: this.space.kernel.bus.metrics(),
     };
   }
@@ -268,5 +287,304 @@ export class SpaceController {
       tickedAt: this.space.kernel.clock.now(),
       counters: this.svc.hubCounters(),
     };
+  }
+
+  // ---- Персонажи: присутствие на карте, последние действия и путь ----
+
+  @Get('characters')
+  listCharacters() {
+    return this.svc.listCharacters();
+  }
+
+  @Get('characters/:characterId/presence')
+  getCharacterPresence(@Param('characterId') characterId: string) {
+    return this.svc.characterPresence(characterId);
+  }
+
+  @Post('characters/:characterId/move')
+  moveCharacter(
+    @Param('characterId') characterId: string,
+    @Body() body: { baseId?: string | null; stationId?: string | null; x?: number; y?: number; note?: string },
+  ) {
+    return this.svc.moveCharacter(characterId, body);
+  }
+
+  // ---- Эпохи и темы оформления ----
+
+  @Get('themes')
+  listThemes() {
+    return this.svc.listThemes();
+  }
+
+  @Get('epochs')
+  listEpochs(@Query('status') status?: EpochStatus) {
+    return this.svc.listEpochs(status);
+  }
+
+  @Get('epochs/active')
+  getActiveEpochsContext() {
+    return this.svc.activeEpochsContext();
+  }
+
+  @Get('epochs/:epochId')
+  getEpochView(@Param('epochId') epochId: string) {
+    return this.svc.epochView(epochId);
+  }
+
+  @Post('epochs')
+  createEpoch(
+    @Body()
+    body: {
+      id?: string;
+      slug?: string;
+      hashtag?: string;
+      title: string;
+      description?: string;
+      emoji?: string;
+      startsAt?: number;
+      endsAt?: number | null;
+      status?: EpochStatus;
+      priority?: number;
+      themes?: SpaceTheme[];
+      palette?: Partial<EpochPalette>;
+      tags?: string[];
+      announcement?: string;
+      createdBy?: string;
+    },
+  ) {
+    return this.svc.createEpoch(body);
+  }
+
+  @Patch('epochs/:epochId')
+  updateEpoch(
+    @Param('epochId') epochId: string,
+    @Body() body: Record<string, any>,
+  ) {
+    return this.svc.updateEpoch(epochId, body);
+  }
+
+  @Post('epochs/:epochId/activate')
+  activateEpoch(@Param('epochId') epochId: string) {
+    return this.svc.activateEpoch(epochId);
+  }
+
+  @Post('epochs/:epochId/end')
+  endEpoch(@Param('epochId') epochId: string, @Body() body?: { reason?: string }) {
+    return this.svc.endEpoch(epochId, body?.reason);
+  }
+
+  @Post('epochs/:epochId/feed')
+  addEpochFeedEntry(
+    @Param('epochId') epochId: string,
+    @Body()
+    body: {
+      title: string;
+      summary?: string;
+      characterId?: string | null;
+      playerId?: string | null;
+      authorName?: string;
+      sourceProject?: string;
+      scope?: 'EPOCH' | 'GLOBAL';
+      tags?: string[];
+      awardAchievement?: boolean;
+    },
+  ) {
+    return this.svc.addEpochFeedEntry(epochId, body);
+  }
+
+  @Post('epochs/:epochId/participants')
+  addEpochParticipant(
+    @Param('epochId') epochId: string,
+    @Body()
+    body: {
+      characterId?: string | null;
+      actorId?: string | null;
+      name?: string;
+      emoji?: string;
+      role?: string | null;
+      note?: string | null;
+    },
+  ) {
+    return this.svc.addEpochParticipant(epochId, body);
+  }
+
+  // ---- Эмитент достижений ----
+
+  @Get('achievements')
+  listAchievements(
+    @Query('characterId') characterId?: string,
+    @Query('playerId') playerId?: string,
+    @Query('epochId') epochId?: string,
+    @Query('project') project?: string,
+    @Query('code') code?: string,
+    @Query('limit') limit?: string,
+  ) {
+    return {
+      definitions: this.svc.listAchievementDefinitions(),
+      issued: this.svc.listIssuedAchievements({
+        characterId,
+        playerId,
+        epochId,
+        project,
+        code,
+        limit: limit ? Number(limit) : undefined,
+      }),
+    };
+  }
+
+  @Get('achievements/definitions')
+  listAchievementDefinitions() {
+    return this.svc.listAchievementDefinitions();
+  }
+
+  @Post('achievements/definitions')
+  defineAchievement(
+    @Body()
+    body: {
+      code: string;
+      title: string;
+      description?: string;
+      icon?: string;
+      rarity?: AchievementRarity;
+      points?: number;
+      epochId?: string | null;
+      project?: string;
+    },
+  ) {
+    return this.svc.defineAchievement(body);
+  }
+
+  @Post('achievements/emit')
+  emitAchievement(
+    @Body()
+    body: {
+      definitionId?: string;
+      code?: string;
+      title?: string;
+      description?: string;
+      icon?: string;
+      rarity?: AchievementRarity;
+      points?: number;
+      characterId?: string | null;
+      playerId?: string | null;
+      recipientName?: string;
+      issuer?: string;
+      sourceProject?: string;
+      reason?: string;
+      allowDuplicate?: boolean;
+      meta?: Record<string, unknown>;
+    },
+  ) {
+    return this.svc.emitAchievement(body);
+  }
+
+  // ---- Общий шлюз событий и хронология для всех проектов ----
+
+  @Get('bus/events')
+  listBusEvents(
+    @Query('before') before?: string,
+    @Query('limit') limit?: string,
+    @Query('sourceProject') sourceProject?: string,
+    @Query('category') category?: string,
+    @Query('epochId') epochId?: string,
+    @Query('characterId') characterId?: string,
+    @Query('actorId') actorId?: string,
+    @Query('type') type?: string,
+  ) {
+    return this.svc.listChronicle({
+      before: before ? Number(before) : undefined,
+      limit: limit ? Number(limit) : undefined,
+      sourceProject,
+      category,
+      epochId,
+      characterId,
+      actorId,
+      type,
+    });
+  }
+
+  @Post('bus/events')
+  publishBusEvent(
+    @Body()
+    body: {
+      sourceProject: string;
+      category?: ChronicleCategory;
+      type?: string;
+      title: string;
+      summary?: string;
+      actor?: {
+        playerId?: string | null;
+        characterId?: string | null;
+        actorId?: string | null;
+        name?: string | null;
+      } | null;
+      baseId?: string | null;
+      stationId?: string | null;
+      tags?: string[];
+      meta?: Record<string, unknown>;
+    },
+  ) {
+    return this.svc.publishChronicleEvent(body);
+  }
+
+  @Get('chronicle')
+  listChronicle(
+    @Query('before') before?: string,
+    @Query('limit') limit?: string,
+    @Query('sourceProject') sourceProject?: string,
+    @Query('category') category?: string,
+    @Query('epochId') epochId?: string,
+    @Query('characterId') characterId?: string,
+    @Query('actorId') actorId?: string,
+    @Query('type') type?: string,
+  ) {
+    return this.svc.listChronicle({
+      before: before ? Number(before) : undefined,
+      limit: limit ? Number(limit) : undefined,
+      sourceProject,
+      category,
+      epochId,
+      characterId,
+      actorId,
+      type,
+    });
+  }
+
+  @Post('chronicle')
+  publishChronicle(
+    @Body()
+    body: {
+      sourceProject: string;
+      category?: ChronicleCategory;
+      type?: string;
+      title: string;
+      summary?: string;
+      actor?: {
+        playerId?: string | null;
+        characterId?: string | null;
+        actorId?: string | null;
+        name?: string | null;
+      } | null;
+      baseId?: string | null;
+      stationId?: string | null;
+      tags?: string[];
+      meta?: Record<string, unknown>;
+    },
+  ) {
+    return this.svc.publishChronicleEvent(body);
+  }
+
+  @Sse('bus/stream')
+  busStream(): Observable<MessageEvent> {
+    return this.space.kernel.bus.engine.stream$().pipe(
+      map((packet) => ({
+        id: packet.id,
+        type: packet.type,
+        data: {
+          packet,
+          activeEpochs: this.svc.listEpochs('ACTIVE'),
+        },
+      })),
+    );
   }
 }

@@ -1,5 +1,144 @@
+import { AchievementDef, Epoch } from '../domain/types';
 import { ensureIdeaMapSeeded } from './idea-map.seed';
+import { SpaceKernel } from './kernel';
 import { SpaceService } from './space.service';
+
+function ensureEpochsAndAchievementsSeeded(kernel: SpaceKernel): void {
+  const now = kernel.clock.now();
+
+  if (kernel.world.epochs.size === 0) {
+    const cyberpunkStart = Date.UTC(2026, 11, 1); // 2026-12-01
+    const cyberpunkEnd = Date.UTC(2027, 0, 31, 23, 59, 59);
+    const newYearStart = Date.UTC(2026, 11, 10); // 2026-12-10
+    const newYearEnd = Date.UTC(2027, 0, 15, 23, 59, 59);
+
+    const epochs: Epoch[] = [
+      {
+        id: 'epoch-cyberpunk',
+        slug: 'cyberpunk',
+        hashtag: 'cyberpunk',
+        title: 'Эпоха Киберпанка',
+        description:
+          'Неоновые магистрали, нейросети, синтвейв и высокочастотные потоки кода по всей экосистеме.',
+        emoji: '🦾',
+        startsAt: cyberpunkStart,
+        endsAt: cyberpunkEnd,
+        status: 'ACTIVE',
+        priority: 10,
+        themes: ['cyberpunk', 'cosmos'],
+        palette: {
+          primary: '#22d3ee',
+          secondary: '#ec4899',
+          accent: '#a855f7',
+          glow: 'rgba(34, 211, 238, 0.35)',
+        },
+        tags: ['cyberpunk', 'neon', 'synth', 'chrome'],
+        announcement: 'В сети включён неоновый контур: проекты работают в стилистике Киберпанка.',
+        createdBy: 'system',
+        createdAt: now,
+        updatedAt: now,
+      },
+      {
+        id: 'epoch-new-year-2026',
+        slug: 'newyear-2026',
+        hashtag: 'newyear-2026',
+        title: 'Новый Год 2026',
+        description:
+          'Праздничная зимняя эпоха 2026: кибер-ёлки, снежный эфир, итоги года и сезонные достижения.',
+        emoji: '🎄',
+        startsAt: newYearStart,
+        endsAt: newYearEnd,
+        status: 'ACTIVE',
+        priority: 20,
+        themes: ['newyear'],
+        palette: {
+          primary: '#facc15',
+          secondary: '#34d399',
+          accent: '#f43f5e',
+          glow: 'rgba(250, 204, 21, 0.32)',
+        },
+        tags: ['newyear-2026', 'holiday', 'winter', '2026'],
+        announcement: 'Наложилась праздничная эпоха «Новый Год 2026»! Собирайте новогодние достижения.',
+        createdBy: 'system',
+        createdAt: now,
+        updatedAt: now,
+      },
+    ];
+
+    for (const epoch of epochs) {
+      kernel.commit('EPOCH_CREATED', { epoch });
+    }
+  }
+
+  if (kernel.world.achievementDefs.size === 0) {
+    const defs: AchievementDef[] = [
+      {
+        id: 'ach-def-first-signal',
+        code: 'first-signal',
+        title: 'Первый сигнал в эфир',
+        description: 'Отправил первое сообщение в общую космическую шину Lemon Space.',
+        icon: '📡',
+        rarity: 'COMMON',
+        points: 15,
+        epochId: null,
+        project: 'lemon-space',
+        createdAt: now,
+      },
+      {
+        id: 'ach-def-first-quest',
+        code: 'first-quest',
+        title: 'Покоритель орбиты',
+        description: 'Успешно завершил первое задание на одной из атомных баз.',
+        icon: '⚔️',
+        rarity: 'COMMON',
+        points: 25,
+        epochId: null,
+        project: 'lemon-space',
+        createdAt: now,
+      },
+      {
+        id: 'ach-def-base-pioneer',
+        code: 'base-pioneer',
+        title: 'Хранитель станции',
+        description: 'Закрепился участником атомной базы башни.',
+        icon: '🏰',
+        rarity: 'COMMON',
+        points: 30,
+        epochId: null,
+        project: 'lemon-space',
+        createdAt: now,
+      },
+      {
+        id: 'ach-def-cyber-newyear-2026',
+        code: 'cyber-newyear-2026',
+        title: 'Кибер-Новый Год 2026',
+        description: 'Проявил активность во время совмещённых эпох Киберпанка и Нового Года 2026.',
+        icon: '🎄',
+        rarity: 'RARE',
+        points: 50,
+        epochId: 'epoch-new-year-2026',
+        project: 'lemon-space',
+        createdAt: now,
+      },
+      {
+        id: 'ach-def-path-explorer',
+        code: 'path-explorer',
+        title: 'Первооткрыватель пути',
+        description: 'Проложил собственный маршрут по станциям и точкам Героического Пути.',
+        icon: '🧭',
+        rarity: 'EPIC',
+        points: 75,
+        epochId: 'epoch-cyberpunk',
+        project: 'lemon-space',
+        createdAt: now,
+      },
+    ];
+
+    for (const definition of defs) {
+      kernel.commit('ACHIEVEMENT_DEFINED', { definition });
+    }
+  }
+}
 
 /**
  * Стартовое наполнение мира Lemon Space, если журнал ещё пуст.
@@ -8,6 +147,7 @@ import { SpaceService } from './space.service';
  */
 export function ensureSeeded(svc: SpaceService): void {
   ensureIdeaMapSeeded(svc.kernel);
+  ensureEpochsAndAchievementsSeeded(svc.kernel);
   if (svc.kernel.world.players.size > 0) return;
 
   const master = svc.registerPlayer({
@@ -297,11 +437,11 @@ export function ensureSeeded(svc: SpaceService): void {
   // Первые сообщения в космос
   svc.postMessage(
     { playerId: master.id, characterId: limony.id },
-    'Выходим на орбиту Lemon Space! Проверяем связь между башнями #воздух #потоки',
+    'Выходим на орбиту Lemon Space! Настраиваем неоновый контур #cyberpunk и поздравляем с #newyear-2026 #воздух #потоки',
   );
   svc.postMessage(
     { playerId: master.id, characterId: aera.id },
-    'Кто заметил, как часто в эфире обсуждают шаблоны и аллокаторы #C++?',
+    'Кто заметил, как часто в эфире обсуждают шаблоны и аллокаторы #C++? #cyberpunk',
     air.id,
   );
 }

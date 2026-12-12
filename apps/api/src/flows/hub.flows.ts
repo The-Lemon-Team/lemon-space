@@ -47,6 +47,9 @@ export class PipeFlow implements Flow {
         'BREAKER_OPENED',
         'PROJECT_STEP_DONE',
         'PROJECT_COMPLETED',
+        'EPOCH_ACTIVATED',
+        'EPOCH_ENDED',
+        'ACHIEVEMENT_ISSUED',
       )
       .subscribe((ev) => {
         const line = this.describe(kernel, ev);
@@ -129,6 +132,31 @@ export class PipeFlow implements Flow {
           text: `${baseName(ev.data.baseId)}: проект «${p?.title ?? ev.data.projectId}» завершён`,
           topics: [],
           baseId: ev.data.baseId,
+        };
+      }
+      case 'EPOCH_ACTIVATED': {
+        const ep = w.epochs.get(ev.data.epochId);
+        return {
+          text: ep ? `Наступила эпоха ${ep.emoji} «${ep.title}» (${ep.themes.join(' + ')})` : `Активирована эпоха ${ev.data.epochId}`,
+          topics: ep ? ep.tags.slice(0, 3) : [],
+          baseId: null,
+        };
+      }
+      case 'EPOCH_ENDED': {
+        const ep = w.epochs.get(ev.data.epochId);
+        return {
+          text: ep ? `Эпоха ${ep.emoji} «${ep.title}» завершена` : `Завершена эпоха ${ev.data.epochId}`,
+          topics: [],
+          baseId: null,
+        };
+      }
+      case 'ACHIEVEMENT_ISSUED': {
+        const a = ev.data.achievement;
+        return {
+          text: `🏅 ${a.recipientName} получил достижение ${a.icon} «${a.title}» (+${a.points})`,
+          topics: ['достижения'],
+          baseId: a.location?.baseId ?? null,
+          actor: a.playerId ? { playerId: a.playerId, characterId: a.characterId } : null,
         };
       }
       default:

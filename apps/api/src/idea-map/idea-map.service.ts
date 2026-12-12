@@ -446,7 +446,15 @@ export class IdeaMapService {
 
   updateSpaceCenter(dto: Partial<SpaceCenterState>): SpaceCenterState {
     const clean: Partial<SpaceCenterState> = {};
-    if (dto.theme === 'cosmos' || dto.theme === 'jungle' || dto.theme === 'newyear') clean.theme = dto.theme;
+    if (dto.theme === 'cosmos' || dto.theme === 'jungle' || dto.theme === 'newyear' || dto.theme === 'cyberpunk') {
+      clean.theme = dto.theme;
+    }
+    if (Array.isArray(dto.overlayThemes)) {
+      clean.overlayThemes = dto.overlayThemes.filter(
+        (t): t is SpaceCenterState['theme'] =>
+          t === 'cosmos' || t === 'jungle' || t === 'newyear' || t === 'cyberpunk',
+      );
+    }
     if (typeof dto.epochTitle === 'string' && dto.epochTitle.trim()) clean.epochTitle = dto.epochTitle.trim();
     if (typeof dto.radioStation === 'string' && dto.radioStation.trim()) clean.radioStation = dto.radioStation.trim();
     if (typeof dto.radioPlaying === 'boolean') clean.radioPlaying = dto.radioPlaying;

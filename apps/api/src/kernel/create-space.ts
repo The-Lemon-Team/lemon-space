@@ -1,6 +1,7 @@
 import { Journal, InMemoryJournal } from '../journal/journal';
 import { AnomalyFlow } from '../flows/anomaly.flow';
 import { CounterFlow } from '../flows/counter.flow';
+import { AchievementFlow, EpochFlow } from '../flows/ecosystem.flows';
 import { PipeFlow, ReactionFlow } from '../flows/hub.flows';
 import { ProjectFlow, RotationFlow } from '../flows/structure.flows';
 import { AutoReviewFlow, BreakerFlow, LeaseFlow, ParticipantFlow, RewardFlow } from '../flows/work.flows';
@@ -30,6 +31,8 @@ export function createSpace(opts: CreateSpaceOptions = {}) {
   kernel.register(new LeaseFlow());
   kernel.register(new AnomalyFlow(counters));
   kernel.register(new ReactionFlow());
+  kernel.register(new EpochFlow());
+  kernel.register(new AchievementFlow());
   kernel.register(new PipeFlow());
 
   kernel.restore();
