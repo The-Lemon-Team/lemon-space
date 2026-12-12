@@ -1,7 +1,7 @@
 <section class="platform-tile p-4 space-y-3">
   <div class="flex items-center justify-between gap-2 flex-wrap">
     <div>
-      <h3 class="text-base font-black text-text-main">💰 Экономический счёт</h3>
+      <h3 class="text-base font-semibold text-text-main">💰 Экономический счёт</h3>
       <div class="text-[11px] font-mono text-text-muted">{{ tower().economyAccountId }}</div>
     </div>
 
@@ -49,13 +49,13 @@
     @if (treasuryEntries().length > 0) {
       <div class="flex items-center gap-1.5 flex-wrap">
         @for (entry of treasuryEntries(); track entry.currency) {
-          <span class="px-2.5 py-1 rounded-lg bg-tile border border-tile-border font-mono text-xs font-black text-text-main">
+          <span class="px-2.5 py-1 rounded-lg bg-tile border border-tile-border font-mono text-xs font-medium text-text-main">
             {{ entry.amount }} {{ entry.currency }}
           </span>
         }
       </div>
     } @else {
-      <div class="text-sm font-black font-mono text-text-main">
+      <div class="text-sm font-medium font-mono text-text-main">
         {{ tower().defaultCurrency.symbol }} {{ localWalletBalance() }} {{ tower().defaultCurrency.code }}
         <span class="text-[11px] font-normal text-text-muted">(локальный кошелёк)</span>
       </div>
@@ -104,7 +104,7 @@
                 {{ tx.reason || tx.id }}
               </div>
             </div>
-            <span class="font-mono font-black text-primary whitespace-nowrap">
+            <span class="font-mono font-medium text-primary whitespace-nowrap">
               {{ tx.amount }} {{ tx.currency }}
             </span>
           </div>

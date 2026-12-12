@@ -2,7 +2,7 @@
   <div class="flex items-center justify-between gap-2 flex-wrap">
     <div>
       <div class="flex items-center gap-2">
-        <h3 class="text-base font-black text-text-main">🌊 История ленты (Seasons)</h3>
+        <h3 class="text-base font-semibold text-text-main">🌊 История ленты (Seasons)</h3>
         <span class="px-2 py-0.5 rounded-md font-mono text-[10px] bg-tile-subtle border border-tile-border text-text-secondary">
           {{ tower().seasonsFeedSlug }}
         </span>
@@ -52,7 +52,7 @@
               </span>
             </div>
 
-            <div class="text-xs font-black text-text-main">{{ item.title }}</div>
+            <div class="text-xs font-medium text-text-main">{{ item.title }}</div>
             @if (item.content && item.content !== item.title) {
               <p class="text-xs text-text-secondary line-clamp-3 leading-relaxed">{{ item.content }}</p>
             }

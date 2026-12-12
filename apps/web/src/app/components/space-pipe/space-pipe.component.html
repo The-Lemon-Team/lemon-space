@@ -3,11 +3,11 @@
   <div class="p-3 border-b border-panel-border bg-tile-subtle space-y-2">
     <div class="flex items-center justify-between gap-2">
       <div class="flex items-center gap-2">
-        <span class="w-8 h-8 rounded-xl bg-amber-400 text-slate-950 border border-slate-950 font-black flex items-center justify-center text-base">
+        <span class="w-8 h-8 rounded-xl bg-amber-400 text-slate-950 border border-slate-950 font-medium flex items-center justify-center text-base">
           📡
         </span>
         <div>
-          <h2 class="text-sm font-black text-text-main leading-tight">Сообщения в космос</h2>
+          <h2 class="text-sm font-semibold text-text-main leading-tight">Сообщения в космос</h2>
           <p class="text-[10px] text-text-muted font-mono">
             ▲ История уходит вверх · ▼ Вход снизу
           </p>
@@ -18,7 +18,7 @@
         <button
           type="button"
           (click)="store.pipeTopicFilter.set(null)"
-          class="px-2 py-0.5 rounded-full bg-primary text-on-primary font-mono text-[10px] font-black cursor-pointer"
+          class="px-2 py-0.5 rounded-full bg-primary text-on-primary font-mono text-[10px] font-medium cursor-pointer"
           title="Сбросить фильтр по теме"
         >
           #{{ activeTopic }} ✕
@@ -31,10 +31,10 @@
       <button
         type="button"
         (click)="setKindFilter('ALL')"
-        class="py-1 rounded-xl text-[10px] font-black border cursor-pointer"
+        class="py-1 rounded-xl text-[10px] font-medium border cursor-pointer"
         [class]="
           kindFilter() === 'ALL'
-            ? 'bg-primary text-on-primary border-primary'
+            ? 'bg-primary-container text-primary border-primary-border'
             : 'bg-tile text-text-secondary border-tile-border hover:bg-tile-muted'
         "
       >
@@ -43,10 +43,10 @@
       <button
         type="button"
         (click)="setKindFilter('MESSAGE')"
-        class="py-1 rounded-xl text-[10px] font-black border cursor-pointer"
+        class="py-1 rounded-xl text-[10px] font-medium border cursor-pointer"
         [class]="
           kindFilter() === 'MESSAGE'
-            ? 'bg-primary text-on-primary border-primary'
+            ? 'bg-primary-container text-primary border-primary-border'
             : 'bg-tile text-text-secondary border-tile-border hover:bg-tile-muted'
         "
       >
@@ -55,10 +55,10 @@
       <button
         type="button"
         (click)="setKindFilter('ANOMALY')"
-        class="py-1 rounded-xl text-[10px] font-black border cursor-pointer"
+        class="py-1 rounded-xl text-[10px] font-medium border cursor-pointer"
         [class]="
           kindFilter() === 'ANOMALY'
-            ? 'bg-danger text-white border-danger'
+            ? 'bg-danger/15 text-danger border-danger/40'
             : 'bg-tile text-text-secondary border-tile-border hover:bg-tile-muted'
         "
       >
@@ -67,10 +67,10 @@
       <button
         type="button"
         (click)="setKindFilter('EVENT')"
-        class="py-1 rounded-xl text-[10px] font-black border cursor-pointer"
+        class="py-1 rounded-xl text-[10px] font-medium border cursor-pointer"
         [class]="
           kindFilter() === 'EVENT'
-            ? 'bg-info text-white border-info'
+            ? 'bg-info/15 text-info border-info/40'
             : 'bg-tile text-text-secondary border-tile-border hover:bg-tile-muted'
         "
       >
@@ -107,7 +107,7 @@
           [class]="bubbleClass(item)"
         >
           <div class="flex items-center justify-between gap-2 text-[10px] font-mono">
-            <span class="font-black text-text-main">{{ actorLabel(item) }}</span>
+            <span class="font-medium text-text-main">{{ actorLabel(item) }}</span>
             <span class="px-1.5 py-0.5 rounded bg-tile-subtle border border-tile-border text-primary font-bold">
               🕒 {{ formatTime(item.at) }} · #{{ item.seq }}
             </span>
@@ -166,7 +166,7 @@
       <button
         type="submit"
         [disabled]="!draftText().trim() || store.isBusy()"
-        class="px-3 py-2 rounded-xl bg-primary hover:bg-primary-hover disabled:opacity-40 text-on-primary font-black text-xs cursor-pointer"
+        class="px-3 py-2 rounded-xl bg-primary hover:bg-primary-hover disabled:opacity-40 text-on-primary font-medium text-xs cursor-pointer"
       >
         🚀 Пуск
       </button>

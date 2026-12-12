@@ -67,14 +67,14 @@
                 {{ base().currency.symbol }} {{ base().currency.name }}
               </span>
             </div>
-            <h3 class="text-sm font-black truncate mt-0.5 text-white">{{ base().name }}</h3>
+            <h3 class="text-sm font-semibold truncate mt-0.5 text-white">{{ base().name }}</h3>
           </div>
         </div>
 
         @if (openTasks().length > 0) {
           <div
             (click)="$event.stopPropagation()"
-            class="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full bg-slate-950/90 text-amber-300 font-mono text-[10px] font-black border border-amber-400 flex-shrink-0"
+            class="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full bg-slate-950/90 text-amber-300 font-mono text-[10px] font-medium border border-amber-400 flex-shrink-0"
             title="Листать стопку активных заданий базы"
           >
             <button
@@ -107,7 +107,7 @@
               >
                 #{{ topic }}
                 @if (topicCount(topic) > 0) {
-                  <span class="ml-0.5 px-1 rounded bg-primary text-on-primary font-black">
+                  <span class="ml-0.5 px-1 rounded bg-primary text-on-primary font-medium">
                     {{ topicCount(topic) }}
                   </span>
                 }
@@ -123,7 +123,7 @@
             >
               <div class="flex items-center justify-between gap-1">
                 <span
-                  class="px-1.5 py-0.5 rounded-md text-[10px] font-mono font-black"
+                  class="px-1.5 py-0.5 rounded-md text-[10px] font-mono font-medium"
                   [class]="
                     task.kind === 'ORDER'
                       ? 'bg-violet-500/20 text-violet-400 border border-violet-500/30'
@@ -135,7 +135,7 @@
                     · слоты {{ task.occupied ?? 0 }}/{{ task.slots }}
                   }
                 </span>
-                <span class="text-xs font-mono font-black text-primary">
+                <span class="text-xs font-mono font-medium text-primary">
                   +{{ task.reward }} {{ base().currency.symbol }}
                 </span>
               </div>
@@ -157,7 +157,7 @@
                   <button
                     type="button"
                     (click)="onSubmitClick(myAssign.id, $event)"
-                    class="px-2.5 py-1 rounded-xl bg-success text-white font-black text-[11px] cursor-pointer"
+                    class="px-2.5 py-1 rounded-xl bg-success text-white font-medium text-[11px] cursor-pointer"
                   >
                     Сдать (+{{ task.reward }} {{ base().currency.symbol }})
                   </button>
@@ -165,7 +165,7 @@
                   <button
                     type="button"
                     (click)="onClaimClick(task.id, $event)"
-                    class="w-full py-1.5 px-2.5 rounded-xl bg-primary hover:bg-primary-hover text-on-primary font-black text-[11px] transition-transform active:scale-95 cursor-pointer"
+                    class="w-full py-1.5 px-2.5 rounded-xl bg-primary hover:bg-primary-hover text-on-primary font-medium text-[11px] transition-transform active:scale-95 cursor-pointer"
                   >
                     📌 Закрепить за {{ store.activeCharacter()?.emoji }} {{ store.activeCharacter()?.name }}
                   </button>
@@ -212,14 +212,14 @@
               <a
                 [routerLink]="['/towers', base().tower.toLowerCase()]"
                 (click)="$event.stopPropagation()"
-                class="px-2 py-0.5 rounded-lg bg-primary text-on-primary text-[10px] font-black cursor-pointer"
+                class="px-2 py-0.5 rounded-lg bg-primary text-on-primary text-[10px] font-medium cursor-pointer"
               >
                 Башня ›
               </a>
               <button
                 type="button"
                 (click)="openInspect.emit(base().id); $event.stopPropagation()"
-                class="px-2 py-0.5 rounded-lg bg-info/20 text-info border border-info/30 text-[10px] font-black cursor-pointer"
+                class="px-2 py-0.5 rounded-lg bg-info/20 text-info border border-info/30 text-[10px] font-medium cursor-pointer"
               >
                 Штаб ›
               </button>

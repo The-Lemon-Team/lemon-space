@@ -1,28 +1,28 @@
 <div class="relative w-full h-full flex min-h-0 overflow-hidden">
   <!-- Floating View Mode Switcher (Miro Canvas <-> Simple Tower List) -->
   <div
-    class="absolute top-3 left-3 z-20 flex items-center gap-1.5 p-1 rounded-2xl bg-panel/95 backdrop-blur-sm border border-panel-border shadow-lg"
+    class="absolute top-3 left-3 z-20 flex items-center gap-1 p-1 rounded-2xl bg-panel/90 backdrop-blur-sm border border-panel-border shadow-sm"
   >
     <button
       type="button"
       (click)="setViewMode('CANVAS')"
-      class="px-3 py-1.5 rounded-xl text-xs font-black cursor-pointer transition-colors"
+      class="px-2.5 py-1 rounded-xl text-xs font-medium cursor-pointer transition-colors"
       [class]="
         viewMode() === 'CANVAS'
-          ? 'bg-primary text-on-primary'
-          : 'bg-tile text-text-main border border-tile-border hover:bg-control'
+          ? 'bg-primary-container text-primary border border-primary-border'
+          : 'text-text-secondary hover:text-text-main hover:bg-tile-subtle'
       "
     >
-      🕸️ Miro Холст
+      🕸️ Холст
     </button>
     <button
       type="button"
       (click)="setViewMode('IDEA_MAP')"
-      class="px-3 py-1.5 rounded-xl text-xs font-black cursor-pointer transition-colors"
+      class="px-2.5 py-1 rounded-xl text-xs font-medium cursor-pointer transition-colors"
       [class]="
         viewMode() === 'IDEA_MAP'
-          ? 'bg-primary text-on-primary'
-          : 'bg-tile text-text-main border border-tile-border hover:bg-control'
+          ? 'bg-primary-container text-primary border border-primary-border'
+          : 'text-text-secondary hover:text-text-main hover:bg-tile-subtle'
       "
     >
       🗺️ Карта Идей
@@ -30,18 +30,18 @@
     <button
       type="button"
       (click)="setViewMode('LIST')"
-      class="px-3 py-1.5 rounded-xl text-xs font-black cursor-pointer transition-colors"
+      class="px-2.5 py-1 rounded-xl text-xs font-medium cursor-pointer transition-colors"
       [class]="
         viewMode() === 'LIST'
-          ? 'bg-primary text-on-primary'
-          : 'bg-tile text-text-main border border-tile-border hover:bg-control'
+          ? 'bg-primary-container text-primary border border-primary-border'
+          : 'text-text-secondary hover:text-text-main hover:bg-tile-subtle'
       "
     >
-      🗼 Список башен
+      🗼 Башни
     </button>
     <a
       routerLink="/market"
-      class="px-2.5 py-1.5 rounded-xl text-xs font-bold text-primary hover:bg-primary-container transition-colors"
+      class="px-2.5 py-1 rounded-xl text-xs text-text-secondary hover:text-text-main hover:bg-tile-subtle transition-colors"
     >
       🏛️ Рынок
     </a>

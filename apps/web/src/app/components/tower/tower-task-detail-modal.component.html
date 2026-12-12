@@ -13,7 +13,7 @@
             <span>·</span>
             <span>{{ item.priority }}</span>
           </div>
-          <h3 id="task-detail-modal-title" class="text-base font-black text-text-main truncate">
+          <h3 id="task-detail-modal-title" class="text-base font-semibold text-text-main truncate">
             {{ item.title }}
           </h3>
         </div>
@@ -49,7 +49,7 @@
 
         @if (item.todoItems.length > 0) {
           <div class="space-y-1.5">
-            <h4 class="text-xs font-black text-text-main uppercase">Чеклист</h4>
+            <h4 class="text-xs font-semibold text-text-main uppercase">Чеклист</h4>
             @for (todo of item.todoItems; track todo.id) {
               <label class="flex items-center gap-2 p-2 rounded-lg bg-tile-subtle border border-tile-border text-xs cursor-pointer">
                 <input
@@ -67,7 +67,7 @@
         }
 
         <div class="space-y-2 pt-2 border-t border-panel-border">
-          <h4 class="text-xs font-black text-text-main uppercase">
+          <h4 class="text-xs font-semibold text-text-main uppercase">
             Комментарии ({{ item.comments?.length ?? item.commentsCount ?? 0 }})
           </h4>
 

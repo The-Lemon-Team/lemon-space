@@ -3,7 +3,7 @@
   <div class="flex items-start justify-between gap-3 flex-wrap">
     <div>
       <div class="flex items-center gap-2 flex-wrap">
-        <h3 class="text-base font-black text-text-main">📌 Открытые задачи</h3>
+        <h3 class="text-base font-semibold text-text-main">📌 Открытые задачи</h3>
         <span class="px-2 py-0.5 rounded-full text-[11px] font-mono font-bold bg-primary-container text-primary border border-primary-border">
           {{ filteredTasks().length }}
         </span>
@@ -73,7 +73,7 @@
               </div>
 
               @if (task.rewardAmount) {
-                <span class="text-xs font-mono font-black text-primary">
+                <span class="text-xs font-mono font-medium text-primary">
                   +{{ task.rewardAmount }} {{ task.currency || tower().defaultCurrency.code }}
                 </span>
               } @else {

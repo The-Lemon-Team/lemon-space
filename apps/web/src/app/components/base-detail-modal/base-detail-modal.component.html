@@ -5,12 +5,12 @@
       <!-- Modal Header -->
       <div class="px-5 py-4 bg-tile-subtle border-b border-panel-border flex items-center justify-between gap-3">
         <div class="flex items-center gap-3">
-          <div class="w-11 h-11 rounded-2xl bg-primary text-on-primary border border-primary-border flex items-center justify-center text-2xl font-black">
+          <div class="w-11 h-11 rounded-2xl bg-primary text-on-primary border border-primary-border flex items-center justify-center text-2xl font-medium">
             {{ detail.tower.emoji }}
           </div>
           <div>
             <div class="flex items-center gap-2 flex-wrap">
-              <h2 id="base-modal-title" class="text-lg font-black text-text-main">{{ detail.base.name }}</h2>
+              <h2 id="base-modal-title" class="text-lg font-semibold text-text-main">{{ detail.base.name }}</h2>
               <span class="px-2 py-0.5 rounded-lg bg-tile border border-tile-border text-primary font-mono text-xs font-bold">
                 Башня: {{ detail.tower.name }} · {{ detail.tower.currency.symbol }} {{ detail.tower.currency.name }}
               </span>
@@ -19,7 +19,7 @@
           </div>
         </div>
         <button type="button" (click)="close()"
-          class="px-3 py-1.5 rounded-xl bg-control hover:bg-danger hover:text-on-primary text-text-main border border-control-border font-black text-xs cursor-pointer transition-colors">
+          class="px-3 py-1.5 rounded-xl bg-control hover:bg-danger hover:text-on-primary text-text-main border border-control-border font-medium text-xs cursor-pointer transition-colors">
           ✕ Закрыть
         </button>
       </div>
@@ -28,17 +28,17 @@
       <div class="px-5 py-2.5 bg-panel border-b border-panel-border flex items-center justify-between gap-3 flex-wrap">
         <div class="flex items-center gap-2 flex-wrap">
           <button type="button" (click)="activeTab.set('TASKS')"
-            class="px-3 py-1.5 rounded-xl text-xs font-black border cursor-pointer transition-colors"
+            class="px-3 py-1.5 rounded-xl text-xs font-medium border cursor-pointer transition-colors"
             [class]="activeTab() === 'TASKS' ? 'bg-primary text-on-primary border-primary-border' : 'bg-tile text-text-secondary border-tile-border hover:bg-control'">
             📋 Задания и Лоты ({{ detail.tasks.open.length }})
           </button>
           <button type="button" (click)="activeTab.set('PROJECTS')"
-            class="px-3 py-1.5 rounded-xl text-xs font-black border cursor-pointer transition-colors"
+            class="px-3 py-1.5 rounded-xl text-xs font-medium border cursor-pointer transition-colors"
             [class]="activeTab() === 'PROJECTS' ? 'bg-primary text-on-primary border-primary-border' : 'bg-tile text-text-secondary border-tile-border hover:bg-control'">
             🏗️ Проекты башни ({{ detail.projects.length }})
           </button>
           <button type="button" (click)="activeTab.set('ANALYTICS')"
-            class="px-3 py-1.5 rounded-xl text-xs font-black border cursor-pointer transition-colors"
+            class="px-3 py-1.5 rounded-xl text-xs font-medium border cursor-pointer transition-colors"
             [class]="activeTab() === 'ANALYTICS' ? 'bg-primary text-on-primary border-primary-border' : 'bg-tile text-text-secondary border-tile-border hover:bg-control'">
             📊 События, Реакции и Участники ({{ detail.participants.length }})
           </button>
@@ -59,16 +59,16 @@
               <div class="p-3.5 rounded-2xl bg-tile border border-tile-border flex flex-col justify-between gap-2.5">
                 <div class="space-y-1.5">
                   <div class="flex items-center justify-between gap-2">
-                    <span class="px-2 py-0.5 rounded-lg text-[10px] font-mono font-black border"
+                    <span class="px-2 py-0.5 rounded-lg text-[10px] font-mono font-medium border"
                       [class]="task.kind === 'ORDER' ? 'bg-primary-container text-primary border-primary-border' : 'bg-success/15 text-success border-success/40'">
                       {{ task.kind === 'ORDER' ? 'ЛОТ-ЗАКАЗ' : 'ДЕЙЛИК (' + task.repeat + ')' }}
                       @if (task.slots) { · слотов: {{ task.occupied ?? 0 }}/{{ task.slots }} }
                     </span>
-                    <span class="text-xs font-mono font-black text-primary">
+                    <span class="text-xs font-mono font-medium text-primary">
                       +{{ task.reward }} {{ detail.tower.currency.symbol }} {{ detail.tower.currency.name }}
                     </span>
                   </div>
-                  <h4 class="text-sm font-black text-text-main">{{ task.title }}</h4>
+                  <h4 class="text-sm font-semibold text-text-main">{{ task.title }}</h4>
                   <p class="text-xs text-text-secondary">{{ task.description }}</p>
                 </div>
 
@@ -76,7 +76,7 @@
                   @if (myAssignmentFor(task); as assign) {
                     @if (assign.status === 'ACTIVE') {
                       <button type="button" (click)="store.submitAssignment(assign.id, 'Выполнено в штабе', stayAfterQuest())"
-                        class="flex-1 py-1.5 px-3 rounded-xl bg-success text-on-primary font-black text-xs cursor-pointer">
+                        class="flex-1 py-1.5 px-3 rounded-xl bg-success text-on-primary font-medium text-xs cursor-pointer">
                         ✓ Сдать работу (+{{ task.reward }} {{ detail.tower.currency.symbol }})
                       </button>
                       <button type="button" (click)="store.releaseAssignment(assign.id)"
@@ -85,13 +85,13 @@
                       </button>
                     } @else if (assign.status === 'SUBMITTED') {
                       <button type="button" (click)="store.verifyAssignment(assign.id)"
-                        class="w-full py-1.5 px-3 rounded-xl bg-info text-on-primary font-black text-xs cursor-pointer">
+                        class="w-full py-1.5 px-3 rounded-xl bg-info text-on-primary font-medium text-xs cursor-pointer">
                         🛡️ Принять работу от лица базы
                       </button>
                     }
                   } @else {
                     <button type="button" (click)="store.claimTask(task.id, stayAfterQuest())"
-                      class="w-full py-1.5 px-3 rounded-xl bg-primary hover:bg-primary-hover text-on-primary font-black text-xs cursor-pointer transition-colors">
+                      class="w-full py-1.5 px-3 rounded-xl bg-primary hover:bg-primary-hover text-on-primary font-medium text-xs cursor-pointer transition-colors">
                       📌 Закрепить за {{ store.activeCharacter()?.emoji }} {{ store.activeCharacter()?.name }}
                     </button>
                   }
@@ -102,7 +102,7 @@
 
           <!-- New Task / Order Lot Form -->
           <div class="p-4 rounded-2xl bg-tile-subtle border border-tile-border space-y-3">
-            <h4 class="text-xs font-black uppercase text-primary">+ Выставить новый Лот-заказ или Дейлик на базу</h4>
+            <h4 class="text-xs font-semibold uppercase text-primary">+ Выставить новый Лот-заказ или Дейлик на базу</h4>
             <div class="grid grid-cols-1 sm:grid-cols-4 gap-2">
               <input type="text" [ngModel]="newTaskTitle()" (ngModelChange)="newTaskTitle.set($event)"
                 placeholder="Название задания..."
@@ -126,7 +126,7 @@
                 placeholder="Описание работы и теги..."
                 class="flex-1 px-3 py-1.5 rounded-xl bg-control border border-control-border text-xs text-text-main placeholder:text-text-muted" />
               <button type="button" (click)="createNewTask(detail.base.id)"
-                class="px-4 py-1.5 rounded-xl bg-primary hover:bg-primary-hover text-on-primary font-black text-xs cursor-pointer transition-colors">
+                class="px-4 py-1.5 rounded-xl bg-primary hover:bg-primary-hover text-on-primary font-medium text-xs cursor-pointer transition-colors">
                 Опубликовать
               </button>
             </div>
@@ -137,8 +137,8 @@
           @for (proj of detail.projects; track proj.id) {
             <div class="p-4 rounded-2xl bg-tile border border-tile-border space-y-3">
               <div class="flex items-center justify-between">
-                <h4 class="text-sm font-black text-text-main">🏗️ {{ proj.title }}</h4>
-                <span class="px-2.5 py-0.5 rounded-full text-xs font-mono font-black bg-primary text-on-primary">
+                <h4 class="text-sm font-semibold text-text-main">🏗️ {{ proj.title }}</h4>
+                <span class="px-2.5 py-0.5 rounded-full text-xs font-mono font-medium bg-primary text-on-primary">
                   Статус: {{ proj.status }}
                 </span>
               </div>
@@ -147,15 +147,15 @@
                   <div class="p-3 rounded-xl border flex items-center justify-between gap-3"
                     [class]="step.status === 'DONE' ? 'bg-success/10 border-success/40 text-success' : step.status === 'OPEN' ? 'bg-primary-container border-primary-border text-text-main' : 'bg-tile-subtle border-tile-border text-text-muted'">
                     <div class="flex items-center gap-2.5">
-                      <span class="w-6 h-6 rounded-lg bg-panel border border-panel-border font-mono text-xs font-black flex items-center justify-center text-text-main">
+                      <span class="w-6 h-6 rounded-lg bg-panel border border-panel-border font-mono text-xs font-medium flex items-center justify-center text-text-main">
                         {{ idx + 1 }}
                       </span>
                       <div>
-                        <div class="text-xs font-black">{{ step.title }}</div>
+                        <div class="text-xs font-medium">{{ step.title }}</div>
                         <div class="text-[10px] font-mono opacity-80">Нужно выполнений: {{ step.completionsRequired }}</div>
                       </div>
                     </div>
-                    <span class="px-2 py-0.5 rounded text-[10px] font-mono font-black bg-panel border border-panel-border text-text-main">
+                    <span class="px-2 py-0.5 rounded text-[10px] font-mono font-medium bg-panel border border-panel-border text-text-main">
                       {{ step.status === 'DONE' ? '✓ ГОТОВО' : step.status === 'OPEN' ? '🔥 АКТИВЕН' : '🔒 ОЖИДАЕТ GATE' }}
                     </span>
                   </div>
@@ -172,7 +172,7 @@
         @if (activeTab() === 'ANALYTICS') {
           <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div class="p-4 rounded-2xl bg-tile border border-tile-border space-y-2">
-              <h4 class="text-xs font-black uppercase text-info">📡 Личный учёт событий базы (CounterFlow)</h4>
+              <h4 class="text-xs font-semibold uppercase text-info">📡 Личный учёт событий базы (CounterFlow)</h4>
               <p class="text-[11px] text-text-secondary">
                 Подписки антенны:
                 @for (t of detail.base.interests; track t) {
@@ -183,7 +183,7 @@
                 @for (row of detail.counters.topics; track row.key) {
                   <div class="px-3 py-1.5 rounded-xl bg-tile-subtle border border-tile-border flex items-center justify-between text-xs font-mono">
                     <span class="text-info font-bold">#{{ row.key.slice(6) }}</span>
-                    <span class="text-primary font-black">произошло: {{ row.current }} (рост ×{{ row.growth.toFixed(1) }})</span>
+                    <span class="text-primary font-medium">произошло: {{ row.current }} (рост ×{{ row.growth.toFixed(1) }})</span>
                   </div>
                 } @empty {
                   <div class="text-xs text-text-muted">Событий по темам базы за текущее окно пока нет.</div>
@@ -193,7 +193,7 @@
 
             <div class="space-y-3">
               <div class="p-4 rounded-2xl bg-tile border border-tile-border space-y-2">
-                <h4 class="text-xs font-black uppercase text-primary">⚡ Авто-реакции на аномалии (TCA Rules)</h4>
+                <h4 class="text-xs font-semibold uppercase text-primary">⚡ Авто-реакции на аномалии (TCA Rules)</h4>
                 @for (r of detail.base.reactions; track r.id) {
                   <div class="p-2.5 rounded-xl bg-tile-subtle border border-tile-border text-xs space-y-1">
                     <div class="font-mono text-primary font-bold">КОГДА аномалия #{{ r.topic }} → ЧТО опубликовать:</div>
@@ -206,9 +206,9 @@
 
               <div class="p-4 rounded-2xl bg-tile border border-tile-border space-y-2">
                 <div class="flex items-center justify-between">
-                  <h4 class="text-xs font-black uppercase text-success">👥 Участники базы</h4>
+                  <h4 class="text-xs font-semibold uppercase text-success">👥 Участники базы</h4>
                   <button type="button" (click)="store.stationActiveCharacter(detail.base.id)"
-                    class="px-2.5 py-1 rounded-lg bg-primary text-on-primary font-black text-[11px] cursor-pointer">
+                    class="px-2.5 py-1 rounded-lg bg-primary text-on-primary font-medium text-[11px] cursor-pointer">
                     + Оставить {{ store.activeCharacter()?.name }}
                   </button>
                 </div>

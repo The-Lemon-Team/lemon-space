@@ -2,7 +2,7 @@
   <div class="flex items-center justify-between gap-3 flex-wrap">
     <div>
       <div class="flex items-center gap-2">
-        <h3 class="text-base font-black text-text-main">📋 Доска задач башни</h3>
+        <h3 class="text-base font-semibold text-text-main">📋 Доска задач башни</h3>
         <span class="px-2 py-0.5 rounded-md font-mono text-[11px] bg-tile-subtle border border-tile-border text-text-secondary">
           {{ tower().tasksBoardId }}
         </span>
@@ -43,7 +43,7 @@
       @let colTasks = tasksInColumn(col.id);
       <div class="rounded-xl bg-tile-subtle border border-tile-border p-2.5 flex flex-col gap-2 min-h-[180px]">
         <div class="flex items-center justify-between px-1">
-          <span class="text-xs font-black text-text-main uppercase tracking-wide">{{ col.title }}</span>
+          <span class="text-xs font-medium text-text-main uppercase tracking-wide">{{ col.title }}</span>
           <span class="px-1.5 py-0.5 rounded-full text-[10px] font-mono bg-tile border border-tile-border text-text-secondary">
             {{ colTasks.length }}
           </span>

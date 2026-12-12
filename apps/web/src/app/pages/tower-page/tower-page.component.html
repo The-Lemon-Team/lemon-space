@@ -80,7 +80,7 @@
               <span class="text-[11px] font-mono text-primary">Загрузка данных...</span>
             }
           </div>
-          <h2 class="text-xl sm:text-2xl font-black tracking-tight mt-1 text-text-main">
+          <h2 class="text-xl sm:text-2xl font-semibold tracking-tight mt-1 text-text-main">
             {{ tower().title }}
           </h2>
           <p class="text-sm text-text-secondary mt-0.5">{{ tower().subtitle }}</p>
@@ -232,7 +232,7 @@
         <section class="platform-tile p-5 flex flex-col gap-5">
           <div class="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h2 class="text-lg font-black tracking-tight text-text-main">🏛️ Социальный профиль башни</h2>
+              <h2 class="text-lg font-semibold tracking-tight text-text-main">🏛️ Социальный профиль башни</h2>
               <p class="text-xs text-text-secondary mt-0.5">
                 Лор, состав, достижения и галерея — из Lemon Heroes. Операционные данные остаются здесь.
               </p>
@@ -267,7 +267,7 @@
               <div class="flex flex-wrap gap-2">
                 @for (hero of social.heroes; track hero.id) {
                   <div class="flex items-center gap-2 px-2.5 py-1.5 rounded-xl bg-tile border border-tile-border">
-                    <div class="w-8 h-8 rounded-lg bg-tile-subtle border border-tile-border flex items-center justify-center text-xs font-black text-text-main">
+                    <div class="w-8 h-8 rounded-lg bg-tile-subtle border border-tile-border flex items-center justify-center text-xs font-medium text-text-main">
                       {{ hero.name.charAt(0) }}
                     </div>
                     <div class="min-w-0">
