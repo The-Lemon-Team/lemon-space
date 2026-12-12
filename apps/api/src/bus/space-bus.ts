@@ -61,6 +61,15 @@ const ROUTES: Record<EventType, Route> = {
   WAYPOINT_GRADUATED_TO_STATION: { type: 'FLOW_TRIGGER', flowType: 'FSM', category: 'stations' },
   HALL_OF_FAME_RECORDED: { type: 'DAILY_DIGEST_COMMITTED', flowType: 'PROJECTION', category: 'hall-of-fame' },
   SPACE_CENTER_UPDATED: { type: 'CONTEXT_UPDATED', flowType: 'CONTEXT', category: 'space-center' },
+  EPOCH_CREATED: { type: 'CHRONICLE_EVENT', flowType: 'CONTEXT', category: 'epochs' },
+  EPOCH_UPDATED: { type: 'CONTEXT_UPDATED', flowType: 'CONTEXT', category: 'epochs' },
+  EPOCH_ACTIVATED: { type: 'FLOW_TRIGGER', flowType: 'FSM', category: 'epochs' },
+  EPOCH_ENDED: { type: 'FLOW_TRIGGER', flowType: 'FSM', category: 'epochs' },
+  EPOCH_PARTICIPANT_ADDED: { type: 'CONTEXT_UPDATED', flowType: 'CONTEXT', category: 'epochs' },
+  ACHIEVEMENT_DEFINED: { type: 'CONTEXT_UPDATED', flowType: 'CONTEXT', category: 'achievements' },
+  ACHIEVEMENT_ISSUED: { type: 'AGENT_DECISION', flowType: 'PROJECTION', category: 'achievements' },
+  CHARACTER_MOVED: { type: 'CONTEXT_UPDATED', flowType: 'CONTEXT', category: 'characters' },
+  CHRONICLE_EVENT_RECORDED: { type: 'CHRONICLE_EVENT', flowType: 'OBSERVER', category: 'chronicle' },
 };
 
 const ALL_IMPULSE_TYPES: FlowImpulseType[] = [

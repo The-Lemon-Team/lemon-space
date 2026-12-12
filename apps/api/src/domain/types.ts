@@ -85,6 +85,47 @@ export interface Player {
   createdAt: number;
 }
 
+export interface CharacterLocation {
+  kind: 'ORBIT' | 'BASE' | 'STATION';
+  baseId: string | null;
+  stationId: string | null;
+  label: string;
+  emoji: string;
+  tower: TowerAffiliation | null;
+  x: number;
+  y: number;
+  updatedAt: number;
+}
+
+export interface CharacterActionEntry {
+  at: number;
+  seq: number;
+  type: string;
+  summary: string;
+  sourceProject: string;
+  locationLabel: string;
+  baseId?: string | null;
+  stationId?: string | null;
+  epochIds: string[];
+}
+
+export interface CharacterPathNode {
+  id: string;
+  at: number;
+  seq: number;
+  x: number;
+  y: number;
+  locationKind: 'ORBIT' | 'BASE' | 'STATION';
+  baseId: string | null;
+  stationId: string | null;
+  label: string;
+  actionSummary: string;
+  achievementId?: string | null;
+  achievementIcon?: string | null;
+  achievementTitle?: string | null;
+  epochIds: string[];
+}
+
 export interface Character {
   id: string;
   playerId: string;
@@ -93,6 +134,10 @@ export interface Character {
   color: string;
   /** База, где персонаж оставлен участником; null — свободно перемещается. */
   location: string | null;
+  /** Текущая позиция персонажа на карте Космоса (база / станция / орбита). */
+  mapLocation: CharacterLocation;
+  /** Последнее действие персонажа. */
+  lastAction: CharacterActionEntry | null;
   /** Подряд просроченных заданий (питает circuit breaker). */
   expiredStreak: number;
   breakerOpenUntil: number | null;
@@ -216,7 +261,7 @@ export interface HistoryEntry {
 // Idea Map (Stations + Heroic Path + Space Center + Hall of Fame)
 // ====================================================================
 
-export type SpaceTheme = 'cosmos' | 'jungle' | 'newyear';
+export type SpaceTheme = 'cosmos' | 'jungle' | 'newyear' | 'cyberpunk';
 
 export type StationKind = 'emitter' | 'tower' | 'project';
 
@@ -313,8 +358,150 @@ export interface SpaceCenterState {
   epochTitle: string;
   epochNumber: number;
   theme: SpaceTheme;
+  overlayThemes?: SpaceTheme[];
   radioStation: string;
   radioPlaying: boolean;
   announcement: string;
   updatedAt: number;
+}
+
+// ====================================================================
+// Ecosystem Event Bus, Epochs, Achievements & Chronicle Gateway
+// ====================================================================
+
+export type EpochStatus = 'SCHEDULED' | 'ACTIVE' | 'ENDED';
+
+export interface EpochPalette {
+  primary: string;
+  secondary: string;
+  accent: string;
+  glow: string;
+}
+
+export interface Epoch {
+  id: string;
+  slug: string;
+  /** Простой хештег эпохи (без `#`, напр. `cyberpunk` или `newyear-2026`) для прикрепления событий и отличия. */
+  hashtag: string;
+  title: string;
+  description: string;
+  emoji: string;
+  startsAt: number;
+  endsAt: number | null;
+  status: EpochStatus;
+  priority: number;
+  /** 1-2+ темы оформления, поддерживающие данную эпоху (могут накладываться друг на друга). */
+  themes: SpaceTheme[];
+  palette: EpochPalette;
+  tags: string[];
+  announcement: string;
+  createdBy: string;
+  createdAt: number;
+  updatedAt: number;
+}
+
+export interface EpochParticipant {
+  actorKey: string;
+  characterId: string | null;
+  playerId: string | null;
+  name: string;
+  emoji: string;
+  tower: TowerAffiliation | null;
+  role: string | null;
+  featured: boolean;
+  contributionsCount: number;
+  achievementsCount: number;
+  lastContributionAt: number;
+  lastSummary: string;
+  tags: string[];
+}
+
+export interface EpochThemeDescriptor {
+  id: SpaceTheme;
+  label: string;
+  emoji: string;
+  cssClass: string;
+  effects: string[];
+  tokens: Record<string, string>;
+}
+
+export interface ActiveEpochsContext {
+  at: number;
+  activeEpochs: Epoch[];
+  combinedTitle: string;
+  primaryTheme: SpaceTheme;
+  overlayThemes: SpaceTheme[];
+  combinedThemes: SpaceTheme[];
+  themeDescriptors: EpochThemeDescriptor[];
+  blendedPalette: EpochPalette;
+  tags: string[];
+  announcements: string[];
+}
+
+export type AchievementRarity = 'COMMON' | 'RARE' | 'EPIC' | 'LEGENDARY';
+
+export interface AchievementDef {
+  id: string;
+  code: string;
+  title: string;
+  description: string;
+  icon: string;
+  rarity: AchievementRarity;
+  points: number;
+  epochId: string | null;
+  project: string;
+  createdAt: number;
+}
+
+export interface IssuedAchievement {
+  id: string;
+  achievementId: string | null;
+  code: string;
+  title: string;
+  description: string;
+  icon: string;
+  rarity: AchievementRarity;
+  points: number;
+  characterId: string | null;
+  playerId: string | null;
+  recipientName: string;
+  issuer: string;
+  sourceProject: string;
+  reason: string;
+  epochIds: string[];
+  location: CharacterLocation | null;
+  meta?: Record<string, unknown>;
+  issuedAt: number;
+}
+
+export type ChronicleCategory =
+  | 'EPOCH'
+  | 'ACHIEVEMENT'
+  | 'CHARACTER'
+  | 'TASK'
+  | 'IDEA'
+  | 'SIGNAL'
+  | 'SYSTEM'
+  | 'CUSTOM';
+
+export interface ChronicleEvent {
+  id: string;
+  seq: number;
+  at: number;
+  sourceProject: string;
+  category: ChronicleCategory;
+  type: string;
+  title: string;
+  summary: string;
+  actor: {
+    playerId?: string | null;
+    characterId?: string | null;
+    actorId?: string | null;
+    name?: string | null;
+  } | null;
+  baseId?: string | null;
+  stationId?: string | null;
+  epochIds: string[];
+  tags: string[];
+  meta?: Record<string, unknown>;
 }

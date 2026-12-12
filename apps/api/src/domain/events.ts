@@ -1,9 +1,14 @@
 import {
+  AchievementDef,
   Actor,
   Assignment,
+  CharacterLocation,
+  ChronicleEvent,
+  Epoch,
   HallOfFameRecord,
   HeroicWaypoint,
   IdeaBoardNote,
+  IssuedAchievement,
   LedgerEntry,
   ParticipantSource,
   Project,
@@ -97,6 +102,33 @@ export interface EventMap {
   WAYPOINT_GRADUATED_TO_STATION: { waypointId: string; station: StationNode };
   HALL_OF_FAME_RECORDED: { record: HallOfFameRecord; nextEpochTitle?: string };
   SPACE_CENTER_UPDATED: Partial<SpaceCenterState>;
+
+  EPOCH_CREATED: { epoch: Epoch };
+  EPOCH_UPDATED: { epochId: string; patch: Partial<Omit<Epoch, 'id' | 'createdAt'>> };
+  EPOCH_ACTIVATED: { epochId: string };
+  EPOCH_ENDED: { epochId: string; reason?: string };
+  EPOCH_PARTICIPANT_ADDED: {
+    epochId: string;
+    characterId?: string | null;
+    playerId?: string | null;
+    actorId?: string | null;
+    name: string;
+    emoji?: string;
+    role?: string | null;
+    note?: string | null;
+  };
+
+  ACHIEVEMENT_DEFINED: { definition: AchievementDef };
+  ACHIEVEMENT_ISSUED: { achievement: IssuedAchievement };
+
+  CHARACTER_MOVED: {
+    characterId: string;
+    playerId: string;
+    location: CharacterLocation;
+    note?: string | null;
+  };
+
+  CHRONICLE_EVENT_RECORDED: { event: Omit<ChronicleEvent, 'seq' | 'at'> };
 }
 
 export type EventType = keyof EventMap;
@@ -129,6 +161,24 @@ export function eventActor(ev: DomainEvent): Actor | null {
     case 'ASSIGNMENT_RELEASED':
     case 'ASSIGNMENT_EXPIRED':
       return { playerId: ev.data.playerId, characterId: ev.data.characterId };
+    case 'CHARACTER_MOVED':
+      return { playerId: ev.data.playerId, characterId: ev.data.characterId };
+    case 'ACHIEVEMENT_ISSUED':
+      if (ev.data.achievement.playerId) {
+        return {
+          playerId: ev.data.achievement.playerId,
+          characterId: ev.data.achievement.characterId,
+        };
+      }
+      return null;
+    case 'CHRONICLE_EVENT_RECORDED':
+      if (ev.data.event.actor?.playerId) {
+        return {
+          playerId: ev.data.event.actor.playerId,
+          characterId: ev.data.event.actor.characterId ?? null,
+        };
+      }
+      return null;
     default:
       return null;
   }
@@ -142,5 +192,8 @@ export function eventBaseId(ev: DomainEvent): string | null {
   if (d.assignment?.baseId) return d.assignment.baseId;
   if (d.signal?.baseId) return d.signal.baseId;
   if (d.project?.baseId) return d.project.baseId;
+  if (d.location?.baseId) return d.location.baseId;
+  if (d.achievement?.location?.baseId) return d.achievement.location.baseId;
+  if (d.event?.baseId) return d.event.baseId;
   return null;
 }
