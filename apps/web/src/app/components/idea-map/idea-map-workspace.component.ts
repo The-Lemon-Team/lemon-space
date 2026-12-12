@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, OnInit, inject } from '@angular/core';
 import { IdeaMapStore } from '../../core/services/idea-map.store';
+import { SpaceStoreService } from '../../core/services/space-store.service';
 import { SpaceTheme } from '../../core/models/idea-map.models';
 import { IdeaMapBackdropComponent } from './idea-map-backdrop.component';
 import { IdeaMapCanvasComponent } from './idea-map-canvas.component';
@@ -20,11 +21,13 @@ import { IdeaMapModalsComponent } from './idea-map-modals.component';
 })
 export class IdeaMapWorkspaceComponent implements OnInit {
   readonly store = inject(IdeaMapStore);
+  readonly spaceStore = inject(SpaceStoreService);
 
   readonly themes: Array<{ id: SpaceTheme; label: string }> = [
+    { id: 'cyberpunk', label: '🦾 Киберпанк' },
+    { id: 'newyear', label: '🎄 Праздник' },
     { id: 'cosmos', label: '🌌 Космос' },
     { id: 'jungle', label: '🌴 Джунгли' },
-    { id: 'newyear', label: '🎄 Праздник' },
   ];
 
   ngOnInit(): void {

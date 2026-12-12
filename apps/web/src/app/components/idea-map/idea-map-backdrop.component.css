@@ -10,6 +10,58 @@
   background: radial-gradient(circle at 50% 22%, #183440 0%, #0e222e 56%, #08131b 100%);
 }
 
+.theme-cyberpunk {
+  background:
+    radial-gradient(circle at 74% 18%, rgba(236, 72, 153, 0.24) 0%, transparent 44%),
+    radial-gradient(circle at 22% 24%, rgba(34, 211, 238, 0.22) 0%, transparent 48%),
+    linear-gradient(180deg, #0b0820 0%, #150d34 52%, #071324 100%);
+}
+
+.cyber-stars {
+  position: absolute;
+  inset: 0;
+  background-image:
+    radial-gradient(1.5px 1.5px at 18% 16%, rgba(34, 211, 238, 0.85) 50%, transparent 100%),
+    radial-gradient(2px 2px at 48% 28%, rgba(236, 72, 153, 0.75) 50%, transparent 100%),
+    radial-gradient(1.5px 1.5px at 78% 20%, rgba(168, 85, 247, 0.85) 50%, transparent 100%),
+    radial-gradient(1.5px 1.5px at 30% 62%, rgba(34, 211, 238, 0.55) 50%, transparent 100%);
+  animation: twinkle 4.5s ease-in-out infinite alternate;
+}
+
+.cyber-sun {
+  position: absolute;
+  top: 44px;
+  left: 96px;
+  width: 118px;
+  height: 118px;
+  border-radius: 9999px;
+  background: linear-gradient(180deg, #f472b6 0%, #c084fc 55%, #22d3ee 100%);
+  opacity: 0.28;
+  box-shadow: 0 0 65px rgba(236, 72, 153, 0.35);
+  mask-image: repeating-linear-gradient(
+    to bottom,
+    #000 0px,
+    #000 10px,
+    transparent 10px,
+    transparent 14px
+  );
+}
+
+.cyber-grid {
+  position: absolute;
+  left: -10%;
+  right: -10%;
+  bottom: 0;
+  height: 36%;
+  background-image:
+    linear-gradient(to right, rgba(34, 211, 238, 0.16) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(236, 72, 153, 0.18) 1px, transparent 1px);
+  background-size: 46px 26px;
+  transform: perspective(460px) rotateX(55deg);
+  transform-origin: bottom center;
+  opacity: 0.65;
+}
+
 .cosmos-stars {
   position: absolute;
   inset: 0;

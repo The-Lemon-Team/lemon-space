@@ -1,0 +1,427 @@
+<div class="relative w-full h-full overflow-hidden bg-canvas text-text-main">
+  <!-- Soft themed backdrop adapted to @lemon/themes -->
+  <app-idea-map-backdrop [theme]="primaryTheme()" [overlayThemes]="overlayThemes()" [soft]="true" />
+
+  <div class="relative z-10 w-full h-full overflow-y-auto custom-scrollbar">
+    <div class="max-w-7xl mx-auto p-5 space-y-5">
+      @if (isLoading()) {
+        <div class="p-8 rounded-3xl bg-panel/90 backdrop-blur-md border border-panel-border text-center text-sm text-text-secondary">
+          Загрузка страницы эпохи...
+        </div>
+      } @else {
+        @if (error(); as err) {
+          <div class="p-6 rounded-3xl bg-panel/95 border border-danger/40 text-text-main space-y-3">
+            <div class="text-sm font-medium text-danger">{{ err }}</div>
+            <a routerLink="/master" class="inline-block px-3.5 py-1.5 rounded-xl bg-tile-subtle border border-tile-border text-xs text-text-main">
+              ← Мастер Уровень
+            </a>
+          </div>
+        }
+        @if (view(); as data) {
+          <!-- Hero Card -->
+          <div class="rounded-3xl bg-panel/90 backdrop-blur-md border border-panel-border shadow-sm overflow-hidden">
+            <div class="h-1 w-full opacity-75" [style.background]="data.epoch.palette.primary"></div>
+
+            <div class="p-5 space-y-4">
+              <div class="flex items-start justify-between gap-4 flex-wrap">
+                <div class="flex items-start gap-3.5 min-w-0">
+                  <div class="w-14 h-14 rounded-2xl bg-tile-subtle border border-tile-border flex items-center justify-center text-3xl flex-shrink-0">
+                    {{ data.epoch.emoji }}
+                  </div>
+                  <div class="space-y-1.5 min-w-0">
+                    <div class="flex items-center gap-1.5 flex-wrap">
+                      <a
+                        routerLink="/master"
+                        class="px-2.5 py-0.5 rounded-lg bg-tile-subtle hover:bg-tile-muted border border-tile-border text-[11px] text-text-secondary hover:text-text-main transition-colors"
+                      >
+                        ← Мастер Уровень
+                      </a>
+                      <span class="px-2 py-0.5 rounded-lg bg-tile-subtle border border-tile-border text-[11px] text-text-secondary inline-flex items-center gap-1.5">
+                        <span
+                          class="w-1.5 h-1.5 rounded-full"
+                          [class]="
+                            data.epoch.status === 'ACTIVE'
+                              ? 'bg-success'
+                              : data.epoch.status === 'SCHEDULED'
+                                ? 'bg-info'
+                                : 'bg-text-muted'
+                          "
+                        ></span>
+                        <span>{{ statusLabel(data.epoch.status) }}</span>
+                      </span>
+                      <span class="px-2 py-0.5 rounded-lg bg-tile-subtle border border-tile-border font-mono text-[11px] text-text-secondary">
+                        #{{ data.epoch.hashtag || data.epoch.slug }}
+                      </span>
+                    </div>
+                    <h1 class="text-xl sm:text-2xl font-semibold text-text-main leading-tight">{{ data.epoch.title }}</h1>
+                    <p class="text-xs text-text-secondary max-w-3xl leading-relaxed">{{ data.epoch.description }}</p>
+                    <div class="text-[11px] font-mono text-text-muted">
+                      {{ formatDate(data.epoch.startsAt) }} — {{ formatDate(data.epoch.endsAt) }} · Темы: {{ data.epoch.themes.join(' + ') }}
+                    </div>
+                  </div>
+                </div>
+
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  @for (th of store.themes(); track th.id) {
+                    <button
+                      type="button"
+                      (click)="toggleEpochTheme(th.id)"
+                      class="px-2.5 py-1 rounded-xl text-[11px] border cursor-pointer transition-colors"
+                      [class]="
+                        data.epoch.themes.includes(th.id)
+                          ? 'bg-primary-container text-primary border-primary-border font-medium'
+                          : 'bg-tile-subtle text-text-secondary border-tile-border hover:text-text-main'
+                      "
+                      title="Добавить или убрать тему оформления этой эпохи"
+                    >
+                      {{ th.emoji }} {{ th.label }}
+                    </button>
+                  }
+                  <button
+                    type="button"
+                    (click)="toggleEpochActive()"
+                    class="px-3 py-1 rounded-xl text-[11px] border border-tile-border bg-tile-subtle hover:bg-tile-muted text-text-main cursor-pointer transition-colors"
+                  >
+                    {{ data.epoch.status === 'ACTIVE' ? 'Завершить эпоху' : 'Активировать' }}
+                  </button>
+                </div>
+              </div>
+
+              <!-- Compact Summary Metrics Strip -->
+              <div class="flex items-center gap-2 flex-wrap pt-3 border-t border-panel-border/80">
+                <div class="px-3 py-1.5 rounded-xl bg-tile-subtle border border-tile-border flex items-center gap-2 text-xs">
+                  <span class="text-text-muted">В ленте</span>
+                  <span class="font-mono font-semibold text-text-main">{{ data.summary.totalFeed }}</span>
+                </div>
+                <div class="px-3 py-1.5 rounded-xl bg-tile-subtle border border-tile-border flex items-center gap-2 text-xs">
+                  <span class="text-text-muted">По #{{ data.epoch.hashtag || data.epoch.slug }}</span>
+                  <span class="font-mono font-semibold text-primary">{{ data.summary.hashtagAttachedCount }}</span>
+                </div>
+                <div class="px-3 py-1.5 rounded-xl bg-tile-subtle border border-tile-border flex items-center gap-2 text-xs">
+                  <span class="text-text-muted">Достижения</span>
+                  <span class="font-mono font-semibold text-text-main">{{ data.summary.achievementsCount }}</span>
+                </div>
+                <div class="px-3 py-1.5 rounded-xl bg-tile-subtle border border-tile-border flex items-center gap-2 text-xs">
+                  <span class="text-text-muted">Задания</span>
+                  <span class="font-mono font-semibold text-text-main">{{ data.summary.tasksCount }}</span>
+                </div>
+                <div class="px-3 py-1.5 rounded-xl bg-tile-subtle border border-tile-border flex items-center gap-2 text-xs">
+                  <span class="text-text-muted">Участники</span>
+                  <span class="font-mono font-semibold text-success">{{ data.summary.participantsCount }}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+            <!-- Left: Composer + Epoch Feed (7 cols) -->
+            <div class="lg:col-span-7 space-y-4">
+              <!-- Composer -->
+              <div class="p-4 rounded-3xl bg-panel/90 backdrop-blur-md border border-panel-border shadow-sm space-y-3">
+                <div class="flex items-center justify-between gap-2 flex-wrap">
+                  <h2 class="text-sm font-semibold text-text-main">
+                    Отличиться и добавить в эпоху
+                  </h2>
+                  <span class="text-[11px] font-mono text-text-muted">
+                    Хештег #{{ data.epoch.hashtag || data.epoch.slug }} прикрепляет любое событие
+                  </span>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
+                  <select
+                    [ngModel]="postCharId() || store.activeCharacter()?.id || ''"
+                    (ngModelChange)="postCharId.set($event)"
+                    class="px-3 py-2 rounded-xl bg-control border border-control-border text-text-main"
+                  >
+                    @for (ch of store.allCharacters(); track ch.id) {
+                      <option [value]="ch.id">{{ ch.emoji }} {{ ch.name }}</option>
+                    }
+                  </select>
+
+                  <div class="sm:col-span-2 grid grid-cols-2 gap-1 bg-tile-subtle p-1 rounded-xl border border-tile-border">
+                    <button
+                      type="button"
+                      (click)="postScope.set('EPOCH')"
+                      class="py-1 rounded-lg text-[11px] cursor-pointer transition-colors"
+                      [class]="
+                        postScope() === 'EPOCH'
+                          ? 'bg-primary-container text-primary border border-primary-border font-medium'
+                          : 'text-text-secondary hover:text-text-main'
+                      "
+                    >
+                      🎯 Конкретно для эпохи
+                    </button>
+                    <button
+                      type="button"
+                      (click)="postScope.set('GLOBAL')"
+                      class="py-1 rounded-lg text-[11px] cursor-pointer transition-colors"
+                      [class]="
+                        postScope() === 'GLOBAL'
+                          ? 'bg-primary-container text-primary border border-primary-border font-medium'
+                          : 'text-text-secondary hover:text-text-main'
+                      "
+                    >
+                      🌌 В целом (в шину)
+                    </button>
+                  </div>
+                </div>
+
+                <input
+                  type="text"
+                  [ngModel]="postTitle()"
+                  (ngModelChange)="postTitle.set($event)"
+                  placeholder="Что сделано? (например: Запущена ёлка на башне Воздуха)"
+                  class="w-full px-3 py-2 rounded-xl bg-control border border-control-border text-xs text-text-main placeholder:text-text-muted"
+                />
+                <textarea
+                  rows="2"
+                  [ngModel]="postSummary()"
+                  (ngModelChange)="postSummary.set($event)"
+                  placeholder="Подробности или результат (автоматически добавится #{{ data.epoch.hashtag || data.epoch.slug }})..."
+                  class="w-full px-3 py-2 rounded-xl bg-control border border-control-border text-xs text-text-main placeholder:text-text-muted"
+                ></textarea>
+
+                <div class="flex items-center justify-between gap-2 flex-wrap">
+                  <label class="flex items-center gap-2 text-xs text-text-secondary cursor-pointer">
+                    <input
+                      type="checkbox"
+                      [ngModel]="postAward()"
+                      (ngModelChange)="postAward.set($event)"
+                      class="rounded"
+                    />
+                    <span>Выдать достижение отличия за этот вклад</span>
+                  </label>
+
+                  <button
+                    type="button"
+                    (click)="submitFeedEntry()"
+                    [disabled]="!postTitle().trim() || store.isBusy()"
+                    class="px-4 py-1.5 rounded-xl bg-primary hover:bg-primary-hover disabled:opacity-40 text-on-primary font-medium text-xs cursor-pointer transition-colors"
+                  >
+                    Прикрепить к эпохе
+                  </button>
+                </div>
+              </div>
+
+              <!-- Epoch Feed -->
+              <div class="p-4 rounded-3xl bg-panel/90 backdrop-blur-md border border-panel-border shadow-sm space-y-3">
+                <div class="flex items-center justify-between gap-2 flex-wrap">
+                  <h2 class="text-sm font-semibold text-text-main">Лента эпохи</h2>
+                  <div class="flex items-center gap-1 bg-tile-subtle p-1 rounded-xl border border-tile-border text-[11px]">
+                    <button
+                      type="button"
+                      (click)="feedFilter.set('ALL')"
+                      class="px-2.5 py-0.5 rounded-lg cursor-pointer transition-colors"
+                      [class]="
+                        feedFilter() === 'ALL'
+                          ? 'bg-primary-container text-primary border border-primary-border font-medium'
+                          : 'text-text-secondary hover:text-text-main'
+                      "
+                    >
+                      Все ({{ data.feed.length }})
+                    </button>
+                    <button
+                      type="button"
+                      (click)="feedFilter.set('HASHTAG')"
+                      class="px-2.5 py-0.5 rounded-lg cursor-pointer transition-colors"
+                      [class]="
+                        feedFilter() === 'HASHTAG'
+                          ? 'bg-primary-container text-primary border border-primary-border font-medium'
+                          : 'text-text-secondary hover:text-text-main'
+                      "
+                    >
+                      По #{{ data.epoch.hashtag || data.epoch.slug }}
+                    </button>
+                    <button
+                      type="button"
+                      (click)="feedFilter.set('ACHIEVEMENT')"
+                      class="px-2.5 py-0.5 rounded-lg cursor-pointer transition-colors"
+                      [class]="
+                        feedFilter() === 'ACHIEVEMENT'
+                          ? 'bg-primary-container text-primary border border-primary-border font-medium'
+                          : 'text-text-secondary hover:text-text-main'
+                      "
+                    >
+                      Достижения
+                    </button>
+                  </div>
+                </div>
+
+                <div class="space-y-2">
+                  @for (item of filteredFeed(); track item.id) {
+                    <div class="p-3 rounded-2xl bg-tile-subtle/80 border border-tile-border space-y-1">
+                      <div class="flex items-center justify-between gap-2 flex-wrap">
+                        <div class="flex items-center gap-1.5 flex-wrap">
+                          <span class="px-2 py-0.5 rounded-md bg-tile border border-tile-border text-[10px] font-mono text-text-secondary">
+                            {{ item.sourceProject }}
+                          </span>
+                          <span class="px-2 py-0.5 rounded-md bg-tile border border-tile-border text-[10px] font-mono text-text-muted">
+                            {{ item.category }}
+                          </span>
+                          @if (item.attachedByHashtag) {
+                            <span class="px-2 py-0.5 rounded-md bg-primary-container border border-primary-border text-[10px] font-mono text-primary">
+                              #{{ data.epoch.hashtag || data.epoch.slug }}
+                            </span>
+                          }
+                          @if (item.actor?.name) {
+                            <span class="text-xs font-medium text-text-main">· {{ item.actor?.name }}</span>
+                          }
+                        </div>
+                        <span class="text-[10px] font-mono text-text-muted">{{ formatTime(item.at) }}</span>
+                      </div>
+                      <div class="text-xs font-medium text-text-main">{{ item.title }}</div>
+                      <p class="text-xs text-text-secondary leading-relaxed">{{ item.summary }}</p>
+                    </div>
+                  } @empty {
+                    <div class="p-6 rounded-2xl bg-tile-subtle/60 border border-tile-border text-center text-xs text-text-muted">
+                      Пока нет записей по этому фильтру. Добавьте первую запись или отправьте сообщение с #{{ data.epoch.hashtag || data.epoch.slug }}.
+                    </div>
+                  }
+                </div>
+              </div>
+            </div>
+
+            <!-- Right: Participants + Achievements & Tasks (5 cols) -->
+            <div class="lg:col-span-5 space-y-4">
+              <!-- Distinguished Participants -->
+              <div class="p-4 rounded-3xl bg-panel/90 backdrop-blur-md border border-panel-border shadow-sm space-y-3">
+                <div class="flex items-center justify-between">
+                  <h2 class="text-sm font-semibold text-text-main">
+                    Участники эпохи ({{ data.participants.length }})
+                  </h2>
+                  <span class="text-[11px] text-text-muted">По #тегу и делам</span>
+                </div>
+
+                <div class="space-y-2">
+                  @for (p of data.participants; track p.actorKey) {
+                    <div
+                      (click)="openParticipantProfile(p.characterId)"
+                      class="p-3 rounded-2xl bg-tile-subtle/80 border border-tile-border flex items-center justify-between gap-2 transition-colors"
+                      [class]="p.characterId ? 'cursor-pointer hover:border-primary/50' : ''"
+                    >
+                      <div class="flex items-center gap-2.5 min-w-0">
+                        <span class="w-9 h-9 rounded-xl bg-tile border border-tile-border flex items-center justify-center text-lg flex-shrink-0">
+                          {{ p.emoji }}
+                        </span>
+                        <div class="min-w-0">
+                          <div class="flex items-center gap-1.5 flex-wrap">
+                            <span class="text-xs font-medium text-text-main">{{ p.name }}</span>
+                            @if (p.featured) {
+                              <span class="px-1.5 py-0.5 rounded bg-primary-container border border-primary-border text-primary text-[10px]">
+                                отмечен
+                              </span>
+                            }
+                            @if (p.role) {
+                              <span class="text-[11px] text-text-muted">{{ p.role }}</span>
+                            }
+                          </div>
+                          <div class="text-[11px] text-text-secondary truncate">{{ p.lastSummary }}</div>
+                        </div>
+                      </div>
+
+                      <div class="flex items-center gap-1.5 flex-shrink-0 text-[11px] font-mono text-text-secondary">
+                        <span class="px-2 py-0.5 rounded-lg bg-tile border border-tile-border">
+                          ⚡ {{ p.contributionsCount }}
+                        </span>
+                        @if (p.achievementsCount > 0) {
+                          <span class="px-2 py-0.5 rounded-lg bg-tile border border-tile-border">
+                            🏅 {{ p.achievementsCount }}
+                          </span>
+                        }
+                      </div>
+                    </div>
+                  } @empty {
+                    <div class="text-xs text-text-muted">
+                      Список участников пока пуст — отметьте героя ниже или отправьте событие с #{{ data.epoch.hashtag || data.epoch.slug }}.
+                    </div>
+                  }
+                </div>
+
+                <!-- Add Participant Form -->
+                <div class="p-3.5 rounded-2xl bg-tile-subtle/70 border border-tile-border space-y-2.5 text-xs">
+                  <div class="text-xs font-medium text-text-main">+ Добавить отличившегося</div>
+                  <div class="grid grid-cols-2 gap-2">
+                    <select
+                      [ngModel]="partCharId() || (store.allCharacters().length ? store.allCharacters()[0].id : '')"
+                      (ngModelChange)="partCharId.set($event)"
+                      class="px-2.5 py-1.5 rounded-xl bg-control border border-control-border text-text-main"
+                    >
+                      @for (ch of store.allCharacters(); track ch.id) {
+                        <option [value]="ch.id">{{ ch.emoji }} {{ ch.name }}</option>
+                      }
+                    </select>
+                    <input
+                      type="text"
+                      [ngModel]="partCustomName()"
+                      (ngModelChange)="partCustomName.set($event)"
+                      placeholder="Или имя вручную..."
+                      class="px-2.5 py-1.5 rounded-xl bg-control border border-control-border text-text-main placeholder:text-text-muted"
+                    />
+                  </div>
+                  <div class="flex items-center gap-2">
+                    <input
+                      type="text"
+                      [ngModel]="partNote()"
+                      (ngModelChange)="partNote.set($event)"
+                      placeholder="За что отличился..."
+                      class="flex-1 px-2.5 py-1.5 rounded-xl bg-control border border-control-border text-text-main placeholder:text-text-muted"
+                    />
+                    <button
+                      type="button"
+                      (click)="submitParticipant()"
+                      [disabled]="store.isBusy()"
+                      class="px-3 py-1.5 rounded-xl bg-primary-container hover:bg-primary/20 border border-primary-border text-primary font-medium cursor-pointer transition-colors"
+                    >
+                      Добавить
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Epoch Achievements -->
+              @if (data.achievements.length > 0) {
+                <div class="p-4 rounded-3xl bg-panel/90 backdrop-blur-md border border-panel-border shadow-sm space-y-2.5">
+                  <h2 class="text-sm font-semibold text-text-main">
+                    Достижения эпохи ({{ data.achievements.length }})
+                  </h2>
+                  @for (ach of data.achievements; track ach.id) {
+                    <div class="p-2.5 rounded-2xl bg-tile-subtle/80 border border-tile-border flex items-center justify-between gap-2 text-xs">
+                      <div class="flex items-center gap-2 min-w-0">
+                        <span class="text-lg">{{ ach.icon }}</span>
+                        <div class="min-w-0">
+                          <div class="font-medium text-text-main truncate">{{ ach.title }}</div>
+                          <div class="text-[11px] text-text-secondary truncate">{{ ach.recipientName }} · {{ ach.reason }}</div>
+                        </div>
+                      </div>
+                      <span class="px-2 py-0.5 rounded-lg bg-tile border border-tile-border font-mono text-[11px] text-text-secondary flex-shrink-0">
+                        +{{ ach.points }}
+                      </span>
+                    </div>
+                  }
+                </div>
+              }
+
+              <!-- Epoch Tasks -->
+              @if (data.tasks.length > 0) {
+                <div class="p-4 rounded-3xl bg-panel/90 backdrop-blur-md border border-panel-border shadow-sm space-y-2.5">
+                  <h2 class="text-sm font-semibold text-text-main">
+                    Задания с тегом эпохи ({{ data.tasks.length }})
+                  </h2>
+                  @for (t of data.tasks; track t.id) {
+                    <div class="p-2.5 rounded-2xl bg-tile-subtle/80 border border-tile-border flex items-center justify-between gap-2 text-xs">
+                      <div class="min-w-0">
+                        <div class="font-medium text-text-main truncate">{{ t.title }}</div>
+                        <div class="text-[11px] text-text-secondary">{{ t.baseName }} · {{ t.status }}</div>
+                      </div>
+                      <span class="text-[11px] font-mono text-text-secondary">+{{ t.reward }}</span>
+                    </div>
+                  }
+                </div>
+              }
+            </div>
+          </div>
+        }
+      }
+    </div>
+  </div>
+</div>

@@ -1,10 +1,33 @@
 <div
   class="absolute inset-0 z-0 pointer-events-none overflow-hidden transition-colors duration-700"
-  [class.theme-cosmos]="theme() === 'cosmos'"
-  [class.theme-jungle]="theme() === 'jungle'"
-  [class.theme-newyear]="theme() === 'newyear'"
+  [class.bg-canvas]="soft()"
+  [class.opacity-45]="soft()"
+  [class.theme-cosmos]="!soft() && theme() === 'cosmos' && !hasTheme('cyberpunk')"
+  [class.theme-jungle]="!soft() && theme() === 'jungle' && !hasTheme('cyberpunk')"
+  [class.theme-newyear]="!soft() && theme() === 'newyear' && !hasTheme('cyberpunk')"
+  [class.theme-cyberpunk]="!soft() && hasTheme('cyberpunk')"
 >
-  @if (theme() === 'cosmos') {
+  @if (hasTheme('cyberpunk')) {
+    <!-- Cyberpunk Neon Horizon & Perspective Grid -->
+    <div class="cyber-stars"></div>
+    <div class="cyber-sun"></div>
+    <div class="cyber-grid"></div>
+    <svg class="absolute bottom-0 left-0 right-0 w-full h-36 opacity-50" viewBox="0 0 1200 160" preserveAspectRatio="none" aria-hidden="true">
+      <path
+        d="M0 160 L0 105 L45 105 L45 72 L85 72 L85 110 L130 110 L130 50 L175 50 L175 95 L230 95 L230 62 L270 62 L270 115 L340 115 L340 38 L395 38 L395 100 L460 100 L460 76 L520 76 L520 118 L610 118 L610 44 L670 44 L670 98 L745 98 L745 64 L810 64 L810 112 L890 112 L890 48 L955 48 L955 96 L1040 96 L1040 70 L1115 70 L1115 108 L1200 108 L1200 160 Z"
+        fill="#0b1026"
+        stroke="#22d3ee"
+        stroke-width="1.5"
+        stroke-opacity="0.55"
+      />
+      <rect x="148" y="66" width="8" height="16" fill="#22d3ee" opacity="0.6" />
+      <rect x="358" y="54" width="12" height="22" fill="#ec4899" opacity="0.6" />
+      <rect x="632" y="60" width="10" height="20" fill="#22d3ee" opacity="0.55" />
+      <rect x="912" y="64" width="10" height="18" fill="#a855f7" opacity="0.65" />
+    </svg>
+  }
+
+  @if (hasTheme('cosmos')) {
     <!-- Twinkling starfield -->
     <div class="cosmos-stars"></div>
 
@@ -36,7 +59,7 @@
     </svg>
   }
 
-  @if (theme() === 'jungle') {
+  @if (hasTheme('jungle')) {
     <!-- Warm Golden Sun -->
     <div class="jungle-sun"></div>
 
@@ -61,7 +84,7 @@
     <div class="firefly ff-3"></div>
   }
 
-  @if (theme() === 'newyear') {
+  @if (hasTheme('newyear')) {
     <!-- Snowfall dots -->
     <div class="snow-layer"></div>
 

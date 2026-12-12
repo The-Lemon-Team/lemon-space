@@ -1,94 +1,105 @@
-<header class="relative z-30 bg-panel border-b border-panel-border px-4 py-2 flex flex-col gap-2 shadow-sm">
-  <!-- Row 1: Brand + Puppet Switcher + Wallet + Actions + Theme -->
-  <div class="flex items-center justify-between gap-3 flex-wrap">
-    <!-- Brand + Local Backend Badge -->
-    <div class="flex items-center gap-3">
+<header class="relative z-30 bg-panel/95 backdrop-blur-sm border-b border-panel-border px-4 py-2 flex flex-col gap-1.5">
+  <!-- Row 1: Brand + Character Switcher + Wallet & Controls -->
+  <div class="flex items-center justify-between gap-2 flex-wrap">
+    <!-- Brand + Status + Active Epochs -->
+    <div class="flex items-center gap-2 min-w-0">
       <a
         routerLink="/"
-        class="w-9 h-9 rounded-2xl bg-amber-400 text-slate-950 border-2 border-slate-950 shadow-cartoon-sm flex items-center justify-center text-lg font-black"
+        class="w-8 h-8 rounded-xl bg-primary/15 border border-primary/30 flex items-center justify-center text-base flex-shrink-0"
         title="На холст Космоса"
       >
         🍋
       </a>
-      <div>
-        <div class="flex items-center gap-2">
-          <a routerLink="/" class="text-base font-black tracking-tight text-text-main hover:text-primary transition-colors">
-            LEMON SPACE
-          </a>
-          <span
-            class="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold border border-success/40 bg-success/10 text-success flex items-center gap-1"
-            [title]="'Подключён бэкенд: ' + store.localBackendTarget()"
+      <div class="flex items-center gap-2 flex-wrap">
+        <a routerLink="/" class="text-sm font-semibold tracking-tight text-text-main hover:text-primary transition-colors">
+          LEMON SPACE
+        </a>
+        <span
+          class="px-2 py-0.5 rounded-full text-[11px] font-mono border border-tile-border bg-tile-subtle text-text-secondary inline-flex items-center gap-1.5"
+          [title]="'Бэкенд: ' + store.localBackendTarget() + ' · Импульсов: ' + store.impulsesCount()"
+        >
+          <span class="w-1.5 h-1.5 rounded-full bg-success"></span>
+          <span>{{ apiPortLabel() }}</span>
+        </span>
+        @if (store.epochsContext(); as ctx) {
+          <a
+            routerLink="/master"
+            class="hidden xl:inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] bg-tile-subtle hover:bg-tile-muted border border-tile-border text-text-secondary hover:text-text-main transition-colors"
+            title="Активные эпохи — открыть Мастер Уровень"
           >
-            <span class="w-1.5 h-1.5 rounded-full bg-success"></span>
-            <span>{{ apiPortLabel() }}</span>
-          </span>
-          <span class="hidden md:inline-flex px-2 py-0.5 rounded-full text-[10px] font-mono bg-info/10 text-info border border-info/30">
-            ⚡ Импульсов: {{ store.impulsesCount() }}
-          </span>
-        </div>
-        <p class="text-[11px] text-text-secondary">
-          Башни стихий · Задачи, Таймлайны и Экономика в одном пространстве
-        </p>
+            <span class="w-1.5 h-1.5 rounded-full flex-shrink-0" [style.background]="ctx.blendedPalette.primary"></span>
+            <span class="truncate max-w-[230px]">{{ ctx.combinedTitle }}</span>
+          </a>
+        }
       </div>
     </div>
 
-    <!-- Master Puppet Bar: Player + Character Switcher -->
+    <!-- Character Switcher -->
     @if (store.profile(); as prof) {
-      <div class="flex items-center gap-1.5 bg-tile px-2.5 py-1 rounded-2xl border border-tile-border flex-wrap">
-        <span class="text-[11px] font-bold text-primary mr-1">
-          👑 {{ prof.player.displayName }}:
-        </span>
+      <div class="flex items-center gap-1 flex-wrap">
         @for (ch of prof.characters; track ch.id) {
-          <button
-            type="button"
-            (click)="store.selectCharacter(ch.id)"
-            class="px-2 py-0.5 rounded-xl border text-xs flex items-center gap-1.5 transition-transform active:scale-95 cursor-pointer"
+          <div
+            class="inline-flex items-center rounded-xl border overflow-hidden transition-colors"
             [class]="characterPillClass(ch)"
           >
-            <span>{{ ch.emoji }}</span>
-            <span>{{ ch.name }}</span>
-            <span class="text-[10px] opacity-80 font-mono">({{ characterStateBadge(ch) }})</span>
-          </button>
+            <button
+              type="button"
+              (click)="store.selectCharacter(ch.id)"
+              class="px-2 py-0.5 text-xs flex items-center gap-1 cursor-pointer"
+              [title]="'Выбрать активным · ' + (ch.mapLocation.label || 'Орбита')"
+            >
+              <span>{{ ch.emoji }}</span>
+              <span>{{ ch.name }}</span>
+              <span class="text-[10px] opacity-70 hidden 2xl:inline">· {{ characterStateBadge(ch) }}</span>
+            </button>
+            <button
+              type="button"
+              (click)="store.inspectCharacter(ch.id)"
+              class="px-1.5 py-0.5 border-l border-tile-border/70 text-[10px] opacity-70 hover:opacity-100 hover:bg-tile-muted cursor-pointer"
+              [title]="'Где сейчас и путь: ' + (ch.mapLocation.label || 'Орбита')"
+            >
+              📍
+            </button>
+          </div>
         }
         <button
           type="button"
           (click)="store.isProfileModalOpen.set(true)"
-          class="px-2 py-0.5 rounded-xl bg-tile-subtle hover:bg-tile-muted text-primary border border-tile-border text-xs font-bold cursor-pointer"
-          title="Добавить нового персонажа или открыть профиль"
+          class="px-2 py-0.5 rounded-xl bg-tile-subtle hover:bg-tile-muted text-text-secondary hover:text-text-main border border-tile-border text-xs cursor-pointer"
+          title="Добавить персонажа или открыть профиль"
         >
-          + Герой
+          +
         </button>
       </div>
     }
 
-    <!-- Wallet + Theme Switcher + Profile -->
-    <div class="flex items-center gap-2 flex-wrap">
-      <div class="hidden xl:flex items-center gap-1.5 bg-tile px-2.5 py-1 rounded-2xl border border-tile-border">
+    <!-- Wallet + Theme + Profile -->
+    <div class="flex items-center gap-1.5">
+      <div class="hidden 2xl:flex items-center gap-1 px-2 py-0.5 rounded-xl bg-tile-subtle border border-tile-border">
         @for (w of store.walletByTower(); track w.code) {
-          <div
-            class="px-2 py-0.5 rounded-xl bg-tile-subtle border border-tile-border text-xs font-mono flex items-center gap-1"
+          <span
+            class="px-1.5 text-[11px] font-mono text-text-secondary flex items-center gap-1"
             [title]="'Валюта башни «' + w.towerName + '»: ' + w.name"
           >
             <span>{{ w.symbol }}</span>
-            <span class="font-black text-primary">{{ w.amount }}</span>
-          </div>
+            <span class="text-text-main">{{ w.amount }}</span>
+          </span>
         }
       </div>
 
-      <!-- @lemon/themes Palette & Mode Switchers -->
-      <div class="flex items-center gap-1 bg-tile px-1.5 py-1 rounded-xl border border-tile-border">
+      <div class="flex items-center gap-0.5 bg-tile-subtle px-1 py-0.5 rounded-xl border border-tile-border">
         <button
           type="button"
           (click)="theme.togglePalette()"
-          class="px-2 py-0.5 rounded-lg bg-tile-subtle hover:bg-tile-muted text-[11px] font-mono font-bold text-text-secondary hover:text-text-main cursor-pointer"
-          title="Переключить палитру @lemon/themes (Atom / Slate)"
+          class="px-2 py-0.5 rounded-lg hover:bg-tile-muted text-[11px] font-mono text-text-secondary hover:text-text-main cursor-pointer"
+          title="Палитра @lemon/themes (Atom / Slate)"
         >
-          🎨 {{ theme.palette() }}
+          {{ theme.palette() }}
         </button>
         <button
           type="button"
           (click)="theme.toggleMode()"
-          class="px-2 py-0.5 rounded-lg bg-tile-subtle hover:bg-tile-muted text-xs cursor-pointer"
+          class="px-1.5 py-0.5 rounded-lg hover:bg-tile-muted text-xs cursor-pointer"
           [title]="theme.isDark() ? 'Светлая тема' : 'Тёмная тема'"
         >
           {{ theme.isDark() ? '🌙' : '☀️' }}
@@ -98,29 +109,29 @@
       <button
         type="button"
         (click)="store.isProfileModalOpen.set(true)"
-        class="px-2.5 py-1 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-xs border border-slate-950 shadow-cartoon-sm transition-transform active:scale-95 cursor-pointer"
+        class="px-2.5 py-1 rounded-xl bg-tile-subtle hover:bg-tile-muted text-text-main border border-tile-border text-xs font-medium cursor-pointer transition-colors"
       >
-        🎒 Профиль
+        Профиль
       </button>
     </div>
   </div>
 
-  <!-- Row 2: Space & Towers Navigation + Quick Canvas Actions -->
-  <div class="flex items-center justify-between gap-2 flex-wrap border-t border-panel-border pt-1.5">
-    <nav class="flex items-center gap-1.5 flex-wrap" aria-label="Навигация по башням">
+  <!-- Row 2: Unified Calm Navigation & Bus Actions -->
+  <div class="flex items-center justify-between gap-2 flex-wrap border-t border-panel-border/70 pt-1.5">
+    <nav class="flex items-center gap-1 flex-wrap" aria-label="Навигация по башням">
       <a
         routerLink="/"
-        routerLinkActive="bg-primary text-on-primary border-primary"
+        routerLinkActive="bg-primary-container text-primary border-primary-border font-medium"
         [routerLinkActiveOptions]="{ exact: true }"
-        class="px-2.5 py-1 rounded-lg bg-tile-subtle hover:bg-tile-muted border border-tile-border text-xs font-bold text-text-main transition-colors"
+        class="px-2.5 py-1 rounded-lg bg-tile-subtle hover:bg-tile-muted border border-tile-border text-xs text-text-secondary hover:text-text-main transition-colors"
       >
-        🌌 Холст Космоса
+        🌌 Холст
       </a>
       @for (t of towers; track t.element) {
         <a
           [routerLink]="['/towers', t.slug]"
-          routerLinkActive="bg-primary text-on-primary border-primary"
-          class="px-2.5 py-1 rounded-lg bg-tile-subtle hover:bg-tile-muted border border-tile-border text-xs font-bold text-text-main transition-colors flex items-center gap-1"
+          routerLinkActive="bg-primary-container text-primary border-primary-border font-medium"
+          class="px-2 py-1 rounded-lg bg-tile-subtle hover:bg-tile-muted border border-tile-border text-xs text-text-secondary hover:text-text-main transition-colors flex items-center gap-1"
         >
           <span>{{ t.emoji }}</span>
           <span>{{ t.shortName }}</span>
@@ -128,36 +139,67 @@
       }
       <a
         routerLink="/market"
-        routerLinkActive="bg-primary text-on-primary border-primary"
-        class="px-2.5 py-1 rounded-lg bg-tile-subtle hover:bg-tile-muted border border-tile-border text-xs font-bold text-text-main transition-colors"
+        routerLinkActive="bg-primary-container text-primary border-primary-border font-medium"
+        class="px-2.5 py-1 rounded-lg bg-tile-subtle hover:bg-tile-muted border border-tile-border text-xs text-text-secondary hover:text-text-main transition-colors"
       >
-        🏪 Рынок задач
+        🏪 Рынок
+      </a>
+      <a
+        routerLink="/master"
+        routerLinkActive="bg-primary-container text-primary border-primary-border font-medium"
+        class="px-2.5 py-1 rounded-lg bg-tile-subtle hover:bg-tile-muted border border-tile-border text-xs text-text-secondary hover:text-text-main transition-colors"
+      >
+        🎛️ Мастер Уровень
       </a>
     </nav>
 
-    <div class="flex items-center gap-1.5 flex-wrap">
+    <div class="flex items-center gap-1 flex-wrap">
+      <button
+        type="button"
+        (click)="store.openEcosystemModal('epochs')"
+        class="px-2 py-1 rounded-lg bg-tile-subtle hover:bg-tile-muted border border-tile-border text-[11px] text-text-secondary hover:text-text-main cursor-pointer"
+        title="Эпохи и наложение тем"
+      >
+        Эпохи
+      </button>
+      <button
+        type="button"
+        (click)="store.openEcosystemModal('achievements')"
+        class="px-2 py-1 rounded-lg bg-tile-subtle hover:bg-tile-muted border border-tile-border text-[11px] text-text-secondary hover:text-text-main cursor-pointer"
+        title="Эмитент достижений"
+      >
+        Достижения
+      </button>
+      <button
+        type="button"
+        (click)="store.openEcosystemModal('chronicle')"
+        class="px-2 py-1 rounded-lg bg-tile-subtle hover:bg-tile-muted border border-tile-border text-[11px] text-text-secondary hover:text-text-main cursor-pointer"
+        title="Шлюз хронологии событий"
+      >
+        Хроника
+      </button>
       <button
         type="button"
         (click)="store.simulateCppWave()"
         [disabled]="store.isBusy()"
-        class="px-2.5 py-1 rounded-lg bg-violet-500 hover:bg-violet-400 text-slate-950 font-black text-[11px] border border-slate-950 shadow-cartoon-sm cursor-pointer"
-        title="Отправить серию сигналов #C++ в космос и запустить тик анализа аномалий"
+        class="px-2 py-1 rounded-lg bg-tile-subtle hover:bg-tile-muted border border-tile-border text-[11px] text-text-secondary hover:text-text-main cursor-pointer"
+        title="Отправить серию сигналов #C++ в космос"
       >
-        ⚡ Всплеск #C++
+        #C++
       </button>
       <button
         type="button"
         (click)="store.triggerAnalysisTick()"
         [disabled]="store.isBusy()"
-        class="px-2.5 py-1 rounded-lg bg-sky-400 hover:bg-sky-300 text-slate-950 font-black text-[11px] border border-slate-950 shadow-cartoon-sm cursor-pointer"
-        title="Провести тик планировщика Core Combinator"
+        class="px-2 py-1 rounded-lg bg-tile-subtle hover:bg-tile-muted border border-tile-border text-[11px] text-text-secondary hover:text-text-main cursor-pointer"
+        title="Тик планировщика Core Combinator"
       >
-        🔄 Тик шины
+        🔄 Тик
       </button>
       <button
         type="button"
         (click)="store.isNewBaseModalOpen.set(true)"
-        class="px-2.5 py-1 rounded-lg bg-emerald-400 hover:bg-emerald-300 text-slate-950 font-black text-[11px] border border-slate-950 shadow-cartoon-sm cursor-pointer"
+        class="px-2.5 py-1 rounded-lg bg-primary-container hover:bg-primary/20 border border-primary-border text-[11px] font-medium text-primary cursor-pointer"
       >
         + База
       </button>

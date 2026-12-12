@@ -1,0 +1,363 @@
+@if (store.isEcosystemModalOpen()) {
+  <div
+    appModalOverlay
+    (overlayClose)="close()"
+    aria-labelledby="ecosystem-modal-title"
+    class="fixed inset-0 z-50 bg-canvas/80 backdrop-blur-xs flex items-center justify-center p-4"
+  >
+    <div class="w-full max-w-5xl max-h-[90vh] rounded-3xl bg-panel border border-panel-border shadow-xl flex flex-col overflow-hidden text-text-main">
+      <!-- Header -->
+      <div class="px-5 py-3.5 bg-tile-subtle border-b border-panel-border flex items-center justify-between gap-3">
+        <div>
+          <h2 id="ecosystem-modal-title" class="text-base font-semibold text-text-main">
+            Общая шина экосистемы · Эпохи, Достижения и Хронология
+          </h2>
+          @if (store.epochsContext(); as ctx) {
+            <p class="text-xs text-text-secondary mt-0.5">
+              Активно: <span class="text-text-main font-medium">{{ ctx.combinedTitle }}</span> · Темы: {{ ctx.combinedThemes.join(' + ') }}
+            </p>
+          }
+        </div>
+        <button
+          type="button"
+          (click)="close()"
+          class="px-3 py-1 rounded-xl bg-control hover:bg-control-hover text-text-secondary hover:text-text-main border border-control-border text-xs cursor-pointer"
+        >
+          ✕ Закрыть
+        </button>
+      </div>
+
+      <!-- Tabs -->
+      <div class="px-5 py-2.5 border-b border-panel-border bg-tile-subtle/50 flex items-center gap-1.5 flex-wrap">
+        <button
+          type="button"
+          (click)="store.ecosystemTab.set('epochs')"
+          class="px-3 py-1 rounded-xl text-xs border cursor-pointer transition-colors"
+          [class]="store.ecosystemTab() === 'epochs' ? 'bg-primary-container text-primary border-primary-border font-medium' : 'bg-tile-subtle text-text-secondary border-tile-border hover:text-text-main'"
+        >
+          ⏳ Эпохи и темы ({{ store.epochs().length }})
+        </button>
+        <button
+          type="button"
+          (click)="store.ecosystemTab.set('achievements')"
+          class="px-3 py-1 rounded-xl text-xs border cursor-pointer transition-colors"
+          [class]="store.ecosystemTab() === 'achievements' ? 'bg-primary-container text-primary border-primary-border font-medium' : 'bg-tile-subtle text-text-secondary border-tile-border hover:text-text-main'"
+        >
+          🏅 Эмитент достижений ({{ store.issuedAchievements().length }})
+        </button>
+        <button
+          type="button"
+          (click)="store.ecosystemTab.set('chronicle')"
+          class="px-3 py-1 rounded-xl text-xs border cursor-pointer transition-colors"
+          [class]="store.ecosystemTab() === 'chronicle' ? 'bg-primary-container text-primary border-primary-border font-medium' : 'bg-tile-subtle text-text-secondary border-tile-border hover:text-text-main'"
+        >
+          📡 Шлюз хронологии ({{ store.chronicle().length }})
+        </button>
+      </div>
+
+      <!-- Body -->
+      <div class="p-5 overflow-y-auto flex-1 space-y-5">
+        @if (store.ecosystemTab() === 'epochs') {
+          @if (store.epochsContext(); as ctx) {
+            <div class="p-4 rounded-2xl bg-tile-subtle border border-tile-border space-y-2">
+              <div class="flex items-center justify-between flex-wrap gap-2">
+                <div class="text-sm font-medium text-text-main">Комбинированный режим: {{ ctx.combinedTitle }}</div>
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  @for (th of ctx.themeDescriptors; track th.id) {
+                    <span class="px-2 py-0.5 rounded-lg bg-tile border border-tile-border text-[11px] text-text-secondary">
+                      {{ th.emoji }} {{ th.label }}
+                    </span>
+                  }
+                </div>
+              </div>
+              <div class="flex items-center gap-2 text-xs text-text-muted flex-wrap">
+                <span>Палитра:</span>
+                <span class="inline-block w-3.5 h-3.5 rounded-full border border-tile-border" [style.background]="ctx.blendedPalette.primary"></span>
+                <span class="inline-block w-3.5 h-3.5 rounded-full border border-tile-border" [style.background]="ctx.blendedPalette.secondary"></span>
+                <span class="inline-block w-3.5 h-3.5 rounded-full border border-tile-border" [style.background]="ctx.blendedPalette.accent"></span>
+                <span class="font-mono text-[11px]">GET /api/space/epochs/active</span>
+              </div>
+            </div>
+          }
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+            @for (ep of store.epochs(); track ep.id) {
+              <div class="rounded-2xl bg-tile-subtle/80 border border-tile-border overflow-hidden">
+                <div class="h-0.5 w-full opacity-75" [style.background]="ep.palette.primary"></div>
+                <div class="p-3.5 space-y-2">
+                  <div class="flex items-start justify-between gap-2">
+                    <div>
+                      <div class="flex items-center gap-1.5 flex-wrap">
+                        <span>{{ ep.emoji }}</span>
+                        <span class="text-sm font-medium text-text-main">{{ ep.title }}</span>
+                        <span class="px-2 py-0.5 rounded-lg bg-tile border border-tile-border text-[10px] text-text-secondary inline-flex items-center gap-1">
+                          <span class="w-1.5 h-1.5 rounded-full" [class]="ep.status === 'ACTIVE' ? 'bg-success' : 'bg-text-muted'"></span>
+                          <span>{{ ep.status === 'ACTIVE' ? 'Активна' : ep.status === 'SCHEDULED' ? 'Запланирована' : 'Завершена' }}</span>
+                        </span>
+                      </div>
+                      <p class="text-xs text-text-secondary mt-1">{{ ep.description }}</p>
+                    </div>
+                  </div>
+                  <div class="flex items-center justify-between gap-2 flex-wrap pt-2 border-t border-tile-border/80">
+                    <div class="flex items-center gap-1 flex-wrap">
+                      @for (th of ep.themes; track th) {
+                        <span class="px-2 py-0.5 rounded-lg bg-tile border border-tile-border text-[10px] font-mono text-text-secondary">
+                          {{ th }}
+                        </span>
+                      }
+                    </div>
+                    @if (ep.status === 'ACTIVE') {
+                      <button
+                        type="button"
+                        (click)="store.endEpoch(ep.id)"
+                        class="px-2.5 py-1 rounded-lg bg-tile hover:bg-tile-muted border border-tile-border text-[11px] text-text-secondary hover:text-text-main cursor-pointer"
+                      >
+                        Завершить
+                      </button>
+                    } @else {
+                      <button
+                        type="button"
+                        (click)="store.activateEpoch(ep.id)"
+                        class="px-2.5 py-1 rounded-lg bg-primary-container border border-primary-border text-primary text-[11px] font-medium cursor-pointer"
+                      >
+                        Активировать
+                      </button>
+                    }
+                  </div>
+                </div>
+              </div>
+            }
+          </div>
+
+          <div class="p-4 rounded-2xl bg-tile-subtle border border-tile-border space-y-3">
+            <h3 class="text-xs font-medium text-text-main">+ Добавить или наложить новую эпоху</h3>
+            <div class="grid grid-cols-1 sm:grid-cols-4 gap-2">
+              <input
+                type="text"
+                [ngModel]="newEpochEmoji()"
+                (ngModelChange)="newEpochEmoji.set($event)"
+                class="px-3 py-2 rounded-xl bg-control border border-control-border text-xs text-center"
+                placeholder="Эмодзи"
+              />
+              <input
+                type="text"
+                [ngModel]="newEpochTitle()"
+                (ngModelChange)="newEpochTitle.set($event)"
+                class="sm:col-span-3 px-3 py-2 rounded-xl bg-control border border-control-border text-xs"
+                placeholder="Название эпохи (например: Весна Нейросетей)"
+              />
+            </div>
+            <input
+              type="text"
+              [ngModel]="newEpochDesc()"
+              (ngModelChange)="newEpochDesc.set($event)"
+              class="w-full px-3 py-2 rounded-xl bg-control border border-control-border text-xs"
+              placeholder="Описание тематики для проектов..."
+            />
+            <div class="flex items-center justify-between gap-2 flex-wrap">
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <span class="text-xs text-text-muted">Темы:</span>
+                @for (th of availableThemes; track th.id) {
+                  <button
+                    type="button"
+                    (click)="toggleThemeSelection(th.id)"
+                    class="px-2.5 py-1 rounded-xl text-xs border cursor-pointer transition-colors"
+                    [class]="
+                      newEpochThemes().includes(th.id)
+                        ? 'bg-primary-container text-primary border-primary-border font-medium'
+                        : 'bg-tile text-text-secondary border-tile-border'
+                    "
+                  >
+                    {{ th.label }}
+                  </button>
+                }
+              </div>
+              <button
+                type="button"
+                (click)="submitEpoch()"
+                [disabled]="!newEpochTitle().trim() || store.isBusy()"
+                class="px-4 py-1.5 rounded-xl bg-primary hover:bg-primary-hover disabled:opacity-40 text-on-primary font-medium text-xs cursor-pointer"
+              >
+                Запустить эпоху
+              </button>
+            </div>
+          </div>
+        }
+
+        @if (store.ecosystemTab() === 'achievements') {
+          <div class="p-4 rounded-2xl bg-tile-subtle border border-tile-border space-y-3">
+            <h3 class="text-xs font-medium text-text-main">Выдать достижение (Эмитент)</h3>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <div>
+                <label class="block text-[11px] text-text-secondary mb-1">Персонаж</label>
+                <select
+                  [ngModel]="achCharId() || store.activeCharacter()?.id || ''"
+                  (ngModelChange)="achCharId.set($event)"
+                  class="w-full px-3 py-2 rounded-xl bg-control border border-control-border text-xs"
+                >
+                  @for (ch of store.allCharacters(); track ch.id) {
+                    <option [value]="ch.id">{{ ch.emoji }} {{ ch.name }} ({{ ch.mapLocation.label }})</option>
+                  }
+                </select>
+              </div>
+              <div>
+                <label class="block text-[11px] text-text-secondary mb-1">Готовый шаблон</label>
+                <select
+                  [ngModel]="achCode()"
+                  (ngModelChange)="achCode.set($event)"
+                  class="w-full px-3 py-2 rounded-xl bg-control border border-control-border text-xs"
+                >
+                  @for (def of store.achievementDefs(); track def.id) {
+                    <option [value]="def.code">{{ def.icon }} {{ def.title }} (+{{ def.points }})</option>
+                  }
+                </select>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-4 gap-2">
+              <input
+                type="text"
+                [ngModel]="achCustomIcon()"
+                (ngModelChange)="achCustomIcon.set($event)"
+                class="px-3 py-2 rounded-xl bg-control border border-control-border text-xs text-center"
+                placeholder="🏅"
+              />
+              <input
+                type="text"
+                [ngModel]="achCustomTitle()"
+                (ngModelChange)="achCustomTitle.set($event)"
+                class="sm:col-span-2 px-3 py-2 rounded-xl bg-control border border-control-border text-xs"
+                placeholder="Или произвольное название достижения..."
+              />
+              <input
+                type="number"
+                [ngModel]="achCustomPoints()"
+                (ngModelChange)="achCustomPoints.set($event)"
+                class="px-3 py-2 rounded-xl bg-control border border-control-border text-xs"
+                placeholder="Очки"
+              />
+            </div>
+
+            <div class="flex items-center gap-2 flex-wrap">
+              <input
+                type="text"
+                [ngModel]="achReason()"
+                (ngModelChange)="achReason.set($event)"
+                class="flex-1 px-3 py-2 rounded-xl bg-control border border-control-border text-xs"
+                placeholder="Причина выдачи..."
+              />
+              <button
+                type="button"
+                (click)="submitAchievement()"
+                [disabled]="store.isBusy()"
+                class="px-4 py-1.5 rounded-xl bg-primary hover:bg-primary-hover text-on-primary font-medium text-xs cursor-pointer"
+              >
+                Выдать достижение
+              </button>
+            </div>
+          </div>
+
+          <div class="space-y-2">
+            <h3 class="text-xs font-medium text-text-secondary">Последние выданные достижения</h3>
+            @for (a of store.issuedAchievements(); track a.id) {
+              <div class="p-3 rounded-2xl bg-tile-subtle/80 border border-tile-border flex items-center justify-between gap-3">
+                <div class="flex items-center gap-3 min-w-0">
+                  <span class="w-9 h-9 rounded-xl bg-tile border border-tile-border flex items-center justify-center text-lg flex-shrink-0">
+                    {{ a.icon }}
+                  </span>
+                  <div class="min-w-0">
+                    <div class="text-xs font-medium text-text-main flex items-center gap-1.5 flex-wrap">
+                      <span>{{ a.title }}</span>
+                      <span class="px-1.5 py-0.5 rounded bg-tile border border-tile-border font-mono text-[10px] text-text-secondary">
+                        +{{ a.points }} · {{ a.rarity }}
+                      </span>
+                    </div>
+                    <div class="text-[11px] text-text-secondary truncate">
+                      {{ a.recipientName }} · {{ a.reason }}
+                      @if (a.location) {
+                        · 📍 {{ a.location.label }}
+                      }
+                    </div>
+                  </div>
+                </div>
+                <span class="text-[10px] font-mono text-text-muted flex-shrink-0">{{ formatTime(a.issuedAt) }}</span>
+              </div>
+            } @empty {
+              <div class="text-xs text-text-muted">Пока нет выданных достижений.</div>
+            }
+          </div>
+        }
+
+        @if (store.ecosystemTab() === 'chronicle') {
+          <div class="p-4 rounded-2xl bg-tile-subtle border border-tile-border space-y-2.5">
+            <h3 class="text-xs font-medium text-text-main">Отправить событие в общую шину (шлюз проектов)</h3>
+            <div class="grid grid-cols-1 sm:grid-cols-4 gap-2">
+              <input
+                type="text"
+                [ngModel]="extProject()"
+                (ngModelChange)="extProject.set($event)"
+                class="px-3 py-2 rounded-xl bg-control border border-control-border text-xs font-mono"
+                placeholder="lemon-heroes"
+              />
+              <input
+                type="text"
+                [ngModel]="extTitle()"
+                (ngModelChange)="extTitle.set($event)"
+                class="sm:col-span-2 px-3 py-2 rounded-xl bg-control border border-control-border text-xs"
+                placeholder="Событие проекта (напр.: Выпущена кибер-карточка)"
+              />
+              <button
+                type="button"
+                (click)="submitExternalEvent()"
+                [disabled]="!extTitle().trim() || store.isBusy()"
+                class="px-3 py-1.5 rounded-xl bg-primary text-on-primary font-medium text-xs cursor-pointer"
+              >
+                Отправить в шину
+              </button>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-1.5 flex-wrap">
+            <span class="text-xs text-text-muted">Проект:</span>
+            @for (proj of chronicleProjects(); track proj) {
+              <button
+                type="button"
+                (click)="chronicleFilterProject.set(proj)"
+                class="px-2.5 py-1 rounded-xl text-[11px] font-mono border cursor-pointer transition-colors"
+                [class]="
+                  chronicleFilterProject() === proj
+                    ? 'bg-primary-container text-primary border-primary-border font-medium'
+                    : 'bg-tile-subtle text-text-secondary border-tile-border'
+                "
+              >
+                {{ proj }}
+              </button>
+            }
+          </div>
+
+          <div class="space-y-1.5">
+            @for (ev of filteredChronicle(); track ev.id) {
+              <div class="px-3.5 py-2.5 rounded-2xl bg-tile-subtle/80 border border-tile-border flex items-start justify-between gap-3">
+                <div class="min-w-0 space-y-0.5">
+                  <div class="flex items-center gap-1.5 flex-wrap">
+                    <span class="px-2 py-0.5 rounded bg-tile border border-tile-border text-[10px] font-mono text-text-secondary">
+                      {{ ev.sourceProject }}
+                    </span>
+                    <span class="px-2 py-0.5 rounded bg-tile border border-tile-border text-[10px] font-mono text-text-muted">
+                      {{ ev.category }}
+                    </span>
+                    <span class="text-xs font-medium text-text-main">{{ ev.title }}</span>
+                  </div>
+                  <p class="text-xs text-text-secondary">{{ ev.summary }}</p>
+                </div>
+                <span class="text-[10px] font-mono text-text-muted flex-shrink-0">
+                  {{ formatTime(ev.at) }} · #{{ ev.seq }}
+                </span>
+              </div>
+            }
+          </div>
+        }
+      </div>
+    </div>
+  </div>
+}

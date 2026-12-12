@@ -1,6 +1,6 @@
 import { TaskTrackerAccountView, TaskView } from '@lemon/tasks-sdk';
 
-export type SpaceTheme = 'cosmos' | 'jungle' | 'newyear';
+export type SpaceTheme = 'cosmos' | 'jungle' | 'newyear' | 'cyberpunk';
 export type IdeaMapMode = 'stations' | 'heroic';
 export type StationKind = 'emitter' | 'tower' | 'project';
 export type WaypointStage = 'idea' | 'active' | 'review' | 'done' | 'rest';
@@ -95,6 +95,7 @@ export interface SpaceCenterState {
   epochTitle: string;
   epochNumber: number;
   theme: SpaceTheme;
+  overlayThemes?: SpaceTheme[];
   radioStation: string;
   radioPlaying: boolean;
   announcement: string;

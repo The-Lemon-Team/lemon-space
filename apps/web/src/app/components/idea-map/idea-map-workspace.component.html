@@ -1,6 +1,9 @@
 <div class="relative w-full h-full overflow-hidden">
-  <!-- z-0 Themes Backdrop (Moon/Rocket, Palms/Sun/Fireflies, Christmas Tree/Santa/Snow) -->
-  <app-idea-map-backdrop [theme]="store.spaceCenter().theme" />
+  <!-- z-0 Themes Backdrop (Moon/Rocket, Palms/Sun/Fireflies, Christmas Tree/Santa/Snow, Cyberpunk Neon) -->
+  <app-idea-map-backdrop
+    [theme]="store.spaceCenter().theme"
+    [overlayThemes]="spaceStore.activeEpochThemes()"
+  />
 
   <!-- Top Center of Space Bus Overlay + Mode & Theme Switcher -->
   <div class="absolute top-3 right-3 z-20 flex items-center gap-1.5 px-2.5 py-1 rounded-2xl bg-slate-900/92 backdrop-blur-md border border-slate-700/80 shadow-xl whitespace-nowrap">
@@ -25,9 +28,16 @@
     </div>
 
     <!-- Current Epoch + Radio -->
-    <div class="hidden xl:flex items-center gap-1.5 px-2 py-1 rounded-xl bg-slate-950/60 border border-slate-800 text-[11px] text-slate-200">
-      <span class="text-amber-300 font-semibold max-w-[170px] truncate">{{ store.spaceCenter().epochTitle }}</span>
-    </div>
+    <button
+      type="button"
+      (click)="spaceStore.openEcosystemModal('epochs')"
+      class="hidden xl:flex items-center gap-1.5 px-2 py-1 rounded-xl bg-slate-950/60 hover:bg-slate-800 border border-cyan-400/35 text-[11px] text-slate-200 cursor-pointer"
+      title="Открыть управление эпохами и темами"
+    >
+      <span class="text-amber-300 font-semibold max-w-[210px] truncate">
+        {{ spaceStore.epochsContext()?.combinedTitle || store.spaceCenter().epochTitle }}
+      </span>
+    </button>
     <button
       type="button"
       (click)="store.toggleRadio()"

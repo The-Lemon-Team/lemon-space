@@ -14,6 +14,15 @@
   --tower-accent-rgb: var(--lemon-primary-rgb);
 }
 
+:root.light {
+  --lemon-text-main-rgb: 71 85 105;
+  --lemon-text-secondary-rgb: 100 116 139;
+  --lemon-text-muted-rgb: 138 150 168;
+  --lemon-panel-border: rgba(15, 23, 42, 0.1);
+  --lemon-tile-border: rgba(15, 23, 42, 0.12);
+  --lemon-control-border: rgba(15, 23, 42, 0.14);
+}
+
 @keyframes thoughtPopIn {
   0% {
     transform: scale(0.92) translateY(6px);
@@ -99,4 +108,31 @@
 }
 [data-tower='AIR'] {
   --tower-accent-rgb: var(--tower-air-rgb);
+}
+
+.epoch-cyberpunk-canvas {
+  background-image:
+    radial-gradient(circle at 80% 15%, rgba(236, 72, 153, 0.16), transparent 40%),
+    radial-gradient(circle at 18% 82%, rgba(34, 211, 238, 0.16), transparent 42%),
+    radial-gradient(rgba(34, 211, 238, 0.22) 1.25px, transparent 1.25px),
+    radial-gradient(rgba(236, 72, 153, 0.16) 1px, transparent 1px) !important;
+  background-size: 100% 100%, 100% 100%, 36px 36px, 18px 18px !important;
+}
+
+.snow-overlay {
+  background-image:
+    radial-gradient(2px 2px at 14% 18%, rgba(255, 255, 255, 0.65) 50%, transparent 100%),
+    radial-gradient(2.5px 2.5px at 38% 42%, rgba(224, 242, 254, 0.7) 50%, transparent 100%),
+    radial-gradient(2px 2px at 66% 24%, rgba(255, 255, 255, 0.65) 50%, transparent 100%),
+    radial-gradient(3px 3px at 84% 68%, rgba(254, 240, 138, 0.55) 50%, transparent 100%);
+  animation: snowCanvasFall 14s linear infinite;
+}
+
+@keyframes snowCanvasFall {
+  from {
+    transform: translateY(-18px);
+  }
+  to {
+    transform: translateY(36px);
+  }
 }

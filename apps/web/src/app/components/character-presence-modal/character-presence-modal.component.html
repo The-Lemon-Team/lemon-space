@@ -1,0 +1,154 @@
+@if (store.selectedCharacterPresence(); as p) {
+  <div
+    appModalOverlay
+    (overlayClose)="close()"
+    aria-labelledby="char-presence-title"
+    class="fixed inset-0 z-50 bg-canvas/80 backdrop-blur-xs flex items-center justify-center p-4"
+  >
+    <div class="w-full max-w-3xl max-h-[88vh] rounded-3xl bg-panel border border-panel-border shadow-xl flex flex-col overflow-hidden text-text-main">
+      <!-- Header -->
+      <div class="px-5 py-4 bg-tile-subtle border-b border-panel-border flex items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <span
+            class="w-11 h-11 rounded-2xl bg-tile border flex items-center justify-center text-2xl"
+            [style.border-color]="p.character.color"
+          >
+            {{ p.character.emoji }}
+          </span>
+          <div>
+            <h2 id="char-presence-title" class="text-base font-semibold text-text-main flex items-center gap-2">
+              <span>{{ p.character.name }}</span>
+              <span class="px-2 py-0.5 rounded-lg bg-tile border border-tile-border text-[11px] font-mono text-text-secondary">
+                {{ p.status }}
+              </span>
+            </h2>
+            <p class="text-xs text-text-secondary mt-0.5">
+              📍 {{ p.location.emoji }} {{ p.location.label }}
+              <span class="font-mono text-[11px] text-text-muted ml-1">({{ p.location.x }}, {{ p.location.y }})</span>
+            </p>
+          </div>
+        </div>
+        <button
+          type="button"
+          (click)="close()"
+          class="px-3 py-1 rounded-xl bg-control hover:bg-control-hover text-text-secondary hover:text-text-main border border-control-border text-xs cursor-pointer"
+        >
+          ✕ Закрыть
+        </button>
+      </div>
+
+      <!-- Body -->
+      <div class="p-5 overflow-y-auto flex-1 space-y-5">
+        <div class="p-3.5 rounded-2xl bg-tile-subtle border border-tile-border flex items-center justify-between gap-2 flex-wrap">
+          <div class="flex items-center gap-2 flex-wrap">
+            <select
+              [ngModel]="targetBaseId() || (store.mapBases().length ? store.mapBases()[0].id : '')"
+              (ngModelChange)="targetBaseId.set($event)"
+              class="px-2.5 py-1.5 rounded-xl bg-control border border-control-border text-xs"
+            >
+              @for (b of store.mapBases(); track b.id) {
+                <option [value]="b.id">{{ b.emoji }} {{ b.name }}</option>
+              }
+            </select>
+            <button
+              type="button"
+              (click)="moveToBase(p.character.id)"
+              [disabled]="store.isBusy()"
+              class="px-3 py-1.5 rounded-xl bg-primary text-on-primary text-xs font-medium cursor-pointer"
+            >
+              Переместить на базу
+            </button>
+            <button
+              type="button"
+              (click)="moveToOrbit(p.character.id)"
+              [disabled]="store.isBusy()"
+              class="px-3 py-1.5 rounded-xl bg-tile hover:bg-tile-muted border border-tile-border text-xs text-text-secondary hover:text-text-main cursor-pointer"
+            >
+              На орбиту
+            </button>
+          </div>
+
+          <div class="flex items-center gap-2">
+            <button
+              type="button"
+              (click)="togglePathOnMap(p.character.id)"
+              class="px-3 py-1.5 rounded-xl bg-primary-container hover:bg-primary/20 border border-primary-border text-primary text-xs font-medium cursor-pointer"
+            >
+              {{ store.pathOverlayPresence()?.character?.id === p.character.id ? 'Скрыть путь' : '🧭 Путь на карте' }}
+            </button>
+            <button
+              type="button"
+              (click)="quickAward(p.character.id)"
+              [disabled]="store.isBusy()"
+              class="px-3 py-1.5 rounded-xl bg-tile hover:bg-tile-muted border border-tile-border text-xs text-text-main cursor-pointer"
+            >
+              🏅 Наградить
+            </button>
+          </div>
+        </div>
+
+        @if (p.activeAssignment; as act) {
+          <div class="p-3 rounded-2xl bg-primary-container/60 border border-primary-border text-xs text-text-main">
+            ⚒️ Сейчас выполняет: <span class="font-medium">{{ act.taskTitle }}</span> (база «{{ act.baseName }}»)
+          </div>
+        }
+
+        <div>
+          <h3 class="text-xs font-medium text-text-secondary mb-2">
+            Достижения персонажа ({{ p.achievements.length }})
+          </h3>
+          <div class="flex flex-wrap gap-2">
+            @for (a of p.achievements; track a.id) {
+              <div class="px-3 py-1.5 rounded-xl bg-tile-subtle border border-tile-border text-xs flex items-center gap-2">
+                <span>{{ a.icon }}</span>
+                <div>
+                  <div class="font-medium text-text-main">{{ a.title }}</div>
+                  <div class="text-[11px] text-text-muted">+{{ a.points }} · {{ a.reason }}</div>
+                </div>
+              </div>
+            } @empty {
+              <div class="text-xs text-text-muted">Пока нет достижений.</div>
+            }
+          </div>
+        </div>
+
+        <div>
+          <h3 class="text-xs font-medium text-text-secondary mb-2">
+            Последние действия ({{ p.recentActions.length }})
+          </h3>
+          <div class="space-y-1.5 max-h-48 overflow-y-auto pr-1">
+            @for (act of p.recentActions; track act.seq) {
+              <div class="px-3 py-2 rounded-xl bg-tile-subtle/80 border border-tile-border flex items-center justify-between gap-2 text-xs">
+                <div class="min-w-0">
+                  <span class="text-text-main">{{ act.summary }}</span>
+                  <span class="ml-1.5 text-[10px] font-mono text-text-muted">· {{ act.locationLabel }}</span>
+                </div>
+                <span class="text-[10px] font-mono text-text-muted flex-shrink-0">{{ formatTime(act.at) }}</span>
+              </div>
+            } @empty {
+              <div class="text-xs text-text-muted">Действий пока не зафиксировано.</div>
+            }
+          </div>
+        </div>
+
+        <div>
+          <h3 class="text-xs font-medium text-text-secondary mb-2">
+            Путь персонажа по карте ({{ p.path.length }} точек)
+          </h3>
+          <div class="space-y-1.5 max-h-48 overflow-y-auto pr-1">
+            @for (node of p.path; track node.id; let idx = $index) {
+              <div class="px-3 py-2 rounded-xl bg-tile-subtle/80 border border-tile-border flex items-center justify-between gap-2 text-xs">
+                <div class="flex items-center gap-2 min-w-0">
+                  <span class="px-1.5 py-0.5 rounded bg-tile border border-tile-border font-mono text-[10px] text-text-secondary">#{{ idx + 1 }}</span>
+                  <span class="font-medium text-text-main truncate">{{ node.achievementIcon || '📍' }} {{ node.label }}</span>
+                  <span class="text-text-secondary truncate">— {{ node.actionSummary }}</span>
+                </div>
+                <span class="text-[10px] font-mono text-text-muted flex-shrink-0">({{ node.x }}, {{ node.y }})</span>
+              </div>
+            }
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+}

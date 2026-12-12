@@ -26,15 +26,15 @@ export class TopRibbonComponent {
   characterPillClass(ch: CharacterView): string {
     const active = this.store.activeCharacter()?.id === ch.id;
     if (active) {
-      return 'bg-amber-400 text-slate-950 border-slate-950 shadow-cartoon-sm font-black';
+      return 'bg-primary-container text-primary border-primary-border font-medium';
     }
-    return 'bg-tile-subtle text-text-main border-tile-border hover:bg-tile-muted font-semibold';
+    return 'bg-tile-subtle text-text-secondary border-tile-border hover:bg-tile-muted hover:text-text-main font-normal';
   }
 
   characterStateBadge(ch: CharacterView): string {
-    if (ch.breakerOpen) return '⏳ отдых';
-    if (ch.busyWith) return '⚒️ занят';
-    if (ch.location) return '🏰 на базе';
-    return '✨ свободен';
+    if (ch.breakerOpen) return 'отдых';
+    if (ch.busyWith) return 'занят';
+    if (ch.location) return 'на базе';
+    return 'свободен';
   }
 }
