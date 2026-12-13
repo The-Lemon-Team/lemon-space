@@ -1,6 +1,24 @@
 name: lemon-space
 
 services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: lemon-space-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-lemon}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-lemon_dev_password}
+      POSTGRES_DB: ${POSTGRES_DB:-lemon_space_db}
+    ports:
+      - "${POSTGRES_PORT:-5448}:5432"
+    volumes:
+      - lemon_space_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-lemon} -d ${POSTGRES_DB:-lemon_space_db}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
   api:
     build:
       context: .
@@ -15,16 +33,24 @@ services:
     environment:
       NODE_ENV: production
       PORT: 3040
+      DATABASE_URL: ${DATABASE_URL:-postgresql://${POSTGRES_USER:-lemon}:${POSTGRES_PASSWORD:-lemon_dev_password}@postgres:5432/${POSTGRES_DB:-lemon_space_db}}
+      SPACE_STORAGE_DRIVER: ${SPACE_STORAGE_DRIVER:-auto}
       SPACE_JOURNAL_PATH: /app/data/world.jsonl
+      NATS_URL: ${NATS_URL:-nats://host.docker.internal:4222}
+      LEMON_BUS_DRIVER: ${LEMON_BUS_DRIVER:-auto}
+      LEMON_STACK_BUS_STREAM: ${LEMON_STACK_BUS_STREAM:-LEMON_STACK_BUS}
       LEMON_ECONOMY_API_URL: ${LEMON_ECONOMY_API_URL:-http://host.docker.internal:3020/api}
       LEMON_TASKS_API_URL: ${LEMON_TASKS_API_URL:-http://host.docker.internal:3030/api}
       LEMON_TIMELINES_API_URL: ${LEMON_TIMELINES_API_URL:-http://host.docker.internal:3010/api}
       LEMON_SEASONS_URL: ${LEMON_SEASONS_URL:-http://host.docker.internal:3001}
       LEMON_SEASONS_TOKEN: ${LEMON_SEASONS_TOKEN:-lenta_adm_master_permanent_7f8a9b0c1d2e3f4a5b6c7d8e9f0a1b2c}
-      NO_PROXY: "localhost,127.0.0.1,api,host.docker.internal,192.168.1.100"
-      no_proxy: "localhost,127.0.0.1,api,host.docker.internal,192.168.1.100"
+      NO_PROXY: "localhost,127.0.0.1,postgres,nats,api,host.docker.internal,192.168.1.100"
+      no_proxy: "localhost,127.0.0.1,postgres,nats,api,host.docker.internal,192.168.1.100"
     volumes:
       - space-data:/app/data
+    depends_on:
+      postgres:
+        condition: service_healthy
     healthcheck:
       test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:3040/api/space/health || exit 1"]
       interval: 15s
@@ -52,4 +78,5 @@ services:
       start_period: 10s
 
 volumes:
+  lemon_space_pgdata:
   space-data:

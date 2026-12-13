@@ -72,6 +72,10 @@ const ROUTES: Record<EventType, Route> = {
   CHRONICLE_EVENT_RECORDED: { type: 'CHRONICLE_EVENT', flowType: 'OBSERVER', category: 'chronicle' },
 };
 
+export function eventCategory(type: EventType): string {
+  return ROUTES[type]?.category ?? 'world';
+}
+
 const ALL_IMPULSE_TYPES: FlowImpulseType[] = [
   'MUTEX_STATUS',
   'CONTEXT_UPDATED',

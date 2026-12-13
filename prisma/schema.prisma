@@ -1,0 +1,204 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum EpochStatus {
+  SCHEDULED
+  ACTIVE
+  ENDED
+}
+
+enum AchievementRarity {
+  COMMON
+  RARE
+  EPIC
+  LEGENDARY
+}
+
+/// Append-only event-sourcing journal for Lemon Space world state.
+model SpaceEvent {
+  seq       BigInt   @id
+  atMs      BigInt   @map("at_ms")
+  type      String
+  category  String
+  baseId    String?  @map("base_id")
+  data      Json
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@index([type, seq])
+  @@index([category, seq])
+  @@map("space_events")
+}
+
+/// First-class Epoch entity for overlapping ecosystem eras & visual themes.
+model Epoch {
+  id           String      @id
+  slug         String      @unique
+  hashtag      String
+  title        String
+  description  String      @default("")
+  emoji        String      @default("🌌")
+  status       EpochStatus @default(ACTIVE)
+  priority     Int         @default(10)
+  startsAtMs   BigInt      @map("starts_at_ms")
+  endsAtMs     BigInt?     @map("ends_at_ms")
+  themes       String[]    @default([])
+  palette      Json        @default("{}")
+  tags         String[]    @default([])
+  announcement String      @default("")
+  endReason    String?     @map("end_reason")
+  createdBy    String      @default("master") @map("created_by")
+  createdAtMs  BigInt      @map("created_at_ms")
+  updatedAtMs  BigInt      @map("updated_at_ms")
+  createdAt    DateTime    @default(now()) @map("created_at")
+  updatedAt    DateTime    @updatedAt @map("updated_at")
+
+  participants    EpochParticipant[]
+  chronicleLinks  EpochChronicleLink[]
+  achievementDefs AchievementDefinition[]
+
+  @@index([status, priority, startsAtMs])
+  @@index([hashtag])
+  @@map("space_epochs")
+}
+
+/// Featured / distinguished participants recorded for an Epoch.
+model EpochParticipant {
+  id          String   @id
+  epochId     String   @map("epoch_id")
+  actorKey    String   @map("actor_key")
+  characterId String?  @map("character_id")
+  playerId    String?  @map("player_id")
+  actorId     String?  @map("actor_id")
+  name        String
+  emoji       String   @default("✨")
+  role        String?
+  note        String?
+  featured    Boolean  @default(true)
+  addedAtMs   BigInt   @map("added_at_ms")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  epoch Epoch @relation(fields: [epochId], references: [id], onDelete: Cascade)
+
+  @@unique([epochId, actorKey])
+  @@index([epochId])
+  @@map("space_epoch_participants")
+}
+
+/// Chronicle / ecosystem feed entries linked to one or more Epochs.
+model EpochChronicleEntry {
+  id               String   @id
+  seq              BigInt
+  atMs             BigInt   @map("at_ms")
+  sourceProject    String   @default("lemon-space") @map("source_project")
+  category         String
+  eventType        String   @map("event_type")
+  title            String
+  summary          String   @default("")
+  actorPlayerId    String?  @map("actor_player_id")
+  actorCharacterId String?  @map("actor_character_id")
+  actorId          String?  @map("actor_id")
+  actorName        String?  @map("actor_name")
+  baseId           String?  @map("base_id")
+  stationId        String?  @map("station_id")
+  epochIds         String[] @default([]) @map("epoch_ids")
+  tags             String[] @default([])
+  meta             Json     @default("{}")
+  createdAt        DateTime @default(now()) @map("created_at")
+
+  epochLinks EpochChronicleLink[]
+
+  @@index([seq])
+  @@index([sourceProject, seq])
+  @@index([category, seq])
+  @@map("space_epoch_chronicle_entries")
+}
+
+/// Many-to-many link between Epochs and Chronicle entries.
+model EpochChronicleLink {
+  epochId           String   @map("epoch_id")
+  entryId           String   @map("entry_id")
+  attachedByHashtag Boolean  @default(false) @map("attached_by_hashtag")
+  createdAt         DateTime @default(now()) @map("created_at")
+
+  epoch Epoch               @relation(fields: [epochId], references: [id], onDelete: Cascade)
+  entry EpochChronicleEntry @relation(fields: [entryId], references: [id], onDelete: Cascade)
+
+  @@id([epochId, entryId])
+  @@index([entryId])
+  @@map("space_epoch_chronicle_links")
+}
+
+/// Achievement templates optionally scoped to a specific Epoch.
+model AchievementDefinition {
+  id          String            @id
+  code        String            @unique
+  title       String
+  description String            @default("")
+  icon        String            @default("🏅")
+  rarity      AchievementRarity @default(COMMON)
+  points      Int               @default(10)
+  epochId     String?           @map("epoch_id")
+  project     String            @default("lemon-space")
+  createdAtMs BigInt            @map("created_at_ms")
+  createdAt   DateTime          @default(now()) @map("created_at")
+
+  epoch Epoch? @relation(fields: [epochId], references: [id], onDelete: SetNull)
+
+  @@index([epochId])
+  @@map("space_achievement_defs")
+}
+
+/// Issued achievements tagged with active overlapping Epoch IDs.
+model IssuedAchievementRecord {
+  id            String            @id
+  achievementId String?           @map("achievement_id")
+  code          String
+  title         String
+  description   String            @default("")
+  icon          String            @default("🏅")
+  rarity        AchievementRarity @default(COMMON)
+  points        Int               @default(10)
+  characterId   String?           @map("character_id")
+  playerId      String?           @map("player_id")
+  recipientName String            @map("recipient_name")
+  issuer        String            @default("system")
+  sourceProject String            @default("lemon-space") @map("source_project")
+  reason        String            @default("")
+  epochIds      String[]          @default([]) @map("epoch_ids")
+  location      Json?
+  meta          Json              @default("{}")
+  issuedAtMs    BigInt            @map("issued_at_ms")
+  createdAt     DateTime          @default(now()) @map("created_at")
+
+  @@index([characterId, issuedAtMs])
+  @@index([code])
+  @@map("space_issued_achievements")
+}
+
+/// Persistent StackBus / NATS outbox & audit log for `lemon.lemon-space.*` events.
+model SpaceBusEvent {
+  id            String   @id
+  seq           BigInt
+  topic         String
+  projectSlug   String   @default("lemon-space") @map("project_slug")
+  domain        String
+  event         String
+  sourceApp     String   @default("lemon-space") @map("source_app")
+  dedupKey      String?  @unique @map("dedup_key")
+  tags          String[] @default([])
+  epochIds      String[] @default([]) @map("epoch_ids")
+  payload       Json     @default("{}")
+  natsPublished Boolean  @default(false) @map("nats_published")
+  createdAt     DateTime @default(now()) @map("created_at")
+
+  @@index([topic, createdAt])
+  @@index([domain, createdAt])
+  @@map("space_bus_events")
+}

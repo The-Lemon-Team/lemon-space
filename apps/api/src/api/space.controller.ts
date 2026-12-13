@@ -4,6 +4,7 @@ import {
   Get,
   Inject,
   MessageEvent,
+  Optional,
   Param,
   Patch,
   Post,
@@ -11,6 +12,9 @@ import {
   Sse,
 } from '@nestjs/common';
 import { Observable, map } from 'rxjs';
+import { SpaceNatsBridgeService } from '../bus/space-nats.service';
+import { DatabaseService } from '../database/database.service';
+import { EpochRepository } from '../database/epoch.repository';
 import { TOWERS } from '../domain/catalog';
 import {
   AchievementRarity,
@@ -29,7 +33,12 @@ export const SPACE_TOKEN = Symbol('SPACE_TOKEN');
 
 @Controller('space')
 export class SpaceController {
-  constructor(@Inject(SPACE_TOKEN) private readonly space: Space) {}
+  constructor(
+    @Inject(SPACE_TOKEN) private readonly space: Space,
+    @Optional() private readonly db?: DatabaseService,
+    @Optional() private readonly epochRepo?: EpochRepository,
+    @Optional() private readonly natsBridge?: SpaceNatsBridgeService,
+  ) {}
 
   private get svc() {
     return this.space.service;
@@ -42,8 +51,34 @@ export class SpaceController {
       lastSeq: this.space.kernel.world.lastSeq,
       bases: this.space.kernel.world.bases.size,
       tasks: this.space.kernel.world.tasks.size,
+      epochs: this.space.kernel.world.epochs.size,
+      storage: this.db ? this.db.status() : { driver: 'memory', connected: false },
+      nats: this.natsBridge ? this.natsBridge.status() : { driver: 'memory', connected: false },
       combinator: this.space.kernel.bus.metrics(),
     };
+  }
+
+  @Get('bus/status')
+  async busStatus() {
+    const counts = this.epochRepo?.isReady ? await this.epochRepo.getCounts() : null;
+    return {
+      storage: this.db ? this.db.status() : { driver: 'memory', connected: false },
+      nats: this.natsBridge ? this.natsBridge.status() : { driver: 'memory', connected: false },
+      dbCounts: counts,
+      combinator: this.space.kernel.bus.metrics(),
+    };
+  }
+
+  @Get('bus/envelopes')
+  async listBusEnvelopes(@Query('domain') domain?: string, @Query('limit') limit?: string) {
+    if (!this.natsBridge) {
+      return { items: [] };
+    }
+    const items = await this.natsBridge.listRecentBusEvents({
+      domain,
+      limit: limit ? Number(limit) : 50,
+    });
+    return { items };
   }
 
   /** Сводный снимок мира для быстрой инициализации UI холста, профиля и трубы. */

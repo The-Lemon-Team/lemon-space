@@ -8,6 +8,8 @@
   "ports": {
     "web": 4240,
     "api": 3040,
+    "db": 5448,
+    "nats": 4222,
     "shard": 4328
   },
   "environment": "production",
@@ -25,7 +27,7 @@
       "port": 3040,
       "healthUrl": "http://192.168.1.100:3040/api/space/health",
       "devUrl": "http://localhost:3040/api",
-      "framework": "NestJS + Core Combinator + Aggregator BFF",
+      "framework": "NestJS + Core Combinator + PostgreSQL + NATS + Aggregator BFF",
       "role": "api",
       "status": "ONLINE",
       "description": "Tower Pages BFF, Idea Map, Space Kernel, Open Tasks & Seasons Feed Sync"
@@ -63,6 +65,8 @@
     "stack": [
       "Angular 18",
       "NestJS",
+      "PostgreSQL",
+      "NATS JetStream",
       "Core Combinator",
       "Tailwind CSS",
       "@lemon/themes",

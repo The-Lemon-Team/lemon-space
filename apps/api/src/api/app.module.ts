@@ -1,17 +1,30 @@
 import { join } from 'node:path';
 import { Inject, Module, OnModuleDestroy } from '@nestjs/common';
 import { APP_FILTER } from '@nestjs/core';
+import { Subscription } from 'rxjs';
+import { SpaceNatsBridgeService } from '../bus/space-nats.service';
+import { DatabaseService } from '../database/database.service';
+import { EpochRepository } from '../database/epoch.repository';
+import { IdeaMapController } from '../idea-map/idea-map.controller';
+import { IdeaMapService } from '../idea-map/idea-map.service';
 import { JsonlJournal } from '../journal/journal';
+import { PostgresJournal } from '../journal/postgres-journal';
 import { createSpace, Space } from '../kernel/create-space';
 import { ensureSeeded } from '../kernel/seed';
 import { TowersAggregatorService } from '../towers/towers-aggregator.service';
 import { TowersSeasonsService } from '../towers/towers-seasons.service';
 import { TowersUpstreamClient } from '../towers/towers-upstream.client';
 import { TowersController } from '../towers/towers.controller';
-import { IdeaMapController } from '../idea-map/idea-map.controller';
-import { IdeaMapService } from '../idea-map/idea-map.service';
 import { DomainExceptionFilter } from './domain-exception.filter';
 import { SPACE_TOKEN, SpaceController } from './space.controller';
+
+export const SPACE_RUNTIME_TOKEN = Symbol('SPACE_RUNTIME_TOKEN');
+
+export interface SpaceRuntime {
+  space: Space;
+  journal: PostgresJournal | JsonlJournal;
+  projectionSub: Subscription | null;
+}
 
 export function buildDefaultSpace(): Space {
   const journalPath = process.env.SPACE_JOURNAL_PATH ?? join(process.cwd(), 'data', 'world.jsonl');
@@ -22,12 +35,58 @@ export function buildDefaultSpace(): Space {
   return space;
 }
 
+export async function buildPersistentSpace(
+  db: DatabaseService,
+  epochRepo: EpochRepository,
+  natsBridge: SpaceNatsBridgeService,
+): Promise<SpaceRuntime> {
+  const journalPath = process.env.SPACE_JOURNAL_PATH ?? join(process.cwd(), 'data', 'world.jsonl');
+  const journal = new PostgresJournal(db, { fallbackJsonlPath: journalPath });
+  await journal.hydrate();
+
+  const space = createSpace({ journal });
+  ensureSeeded(space.service);
+  await journal.flush();
+
+  if (epochRepo.isReady) {
+    await epochRepo.syncWorldSnapshot(space.kernel.world);
+  }
+
+  const projectionSub = space.kernel.bus.events$().subscribe((ev) => {
+    epochRepo.projectDomainEvent(ev, space.kernel.world);
+  });
+
+  await natsBridge.attachAndConnect(space);
+
+  return { space, journal, projectionSub };
+}
+
 @Module({
   controllers: [SpaceController, TowersController, IdeaMapController],
   providers: [
     {
+      provide: DatabaseService,
+      useFactory: () => new DatabaseService(),
+    },
+    EpochRepository,
+    {
+      provide: SpaceNatsBridgeService,
+      inject: [DatabaseService],
+      useFactory: (db: DatabaseService) => new SpaceNatsBridgeService(db),
+    },
+    {
+      provide: SPACE_RUNTIME_TOKEN,
+      inject: [DatabaseService, EpochRepository, SpaceNatsBridgeService],
+      useFactory: (
+        db: DatabaseService,
+        epochRepo: EpochRepository,
+        natsBridge: SpaceNatsBridgeService,
+      ) => buildPersistentSpace(db, epochRepo, natsBridge),
+    },
+    {
       provide: SPACE_TOKEN,
-      useFactory: () => buildDefaultSpace(),
+      inject: [SPACE_RUNTIME_TOKEN],
+      useFactory: (runtime: SpaceRuntime) => runtime.space,
     },
     {
       provide: TowersUpstreamClient,
@@ -46,9 +105,17 @@ export function buildDefaultSpace(): Space {
   ],
 })
 export class AppModule implements OnModuleDestroy {
-  constructor(@Inject(SPACE_TOKEN) private readonly space: Space) {}
+  constructor(
+    @Inject(SPACE_RUNTIME_TOKEN) private readonly runtime: SpaceRuntime,
+    private readonly epochRepo: EpochRepository,
+  ) {}
 
-  onModuleDestroy(): void {
-    this.space.kernel.stop();
+  async onModuleDestroy(): Promise<void> {
+    this.runtime.projectionSub?.unsubscribe();
+    this.runtime.space.kernel.stop();
+    if (this.runtime.journal instanceof PostgresJournal) {
+      await this.runtime.journal.flush();
+    }
+    await this.epochRepo.flush();
   }
 }

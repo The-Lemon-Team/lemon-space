@@ -4,6 +4,9 @@
   "private": true,
   "description": "Lemon Space — Atomic Tower Bases, Reactive Core Combinator Flows, Miro-like Space Canvas & Cosmic Time Pipe",
   "scripts": {
+    "db:up": "docker compose up -d postgres",
+    "infra:up": "docker compose up -d postgres nats",
+    "infra:down": "docker compose down",
     "build:api": "npm --prefix apps/api run build",
     "start:api": "npm --prefix apps/api run start:dev",
     "test:api": "npm --prefix apps/api test",
