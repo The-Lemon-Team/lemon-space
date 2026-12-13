@@ -68,6 +68,12 @@ const ROUTES: Record<EventType, Route> = {
   EPOCH_PARTICIPANT_ADDED: { type: 'CONTEXT_UPDATED', flowType: 'CONTEXT', category: 'epochs' },
   ACHIEVEMENT_DEFINED: { type: 'CONTEXT_UPDATED', flowType: 'CONTEXT', category: 'achievements' },
   ACHIEVEMENT_ISSUED: { type: 'AGENT_DECISION', flowType: 'PROJECTION', category: 'achievements' },
+  ACHIEVEMENT_GRANTED: { type: 'AGENT_DECISION', flowType: 'PROJECTION', category: 'achievements' },
+  HERO_ZONE_UPSERTED: { type: 'CONTEXT_UPDATED', flowType: 'CONTEXT', category: 'heroic-path' },
+  HERO_ZONE_LEFT: { type: 'CONTEXT_UPDATED', flowType: 'CONTEXT', category: 'heroic-path' },
+  WAYPOINT_PARTICIPANT_SET: { type: 'CONTEXT_UPDATED', flowType: 'CONTEXT', category: 'heroic-path' },
+  PATH_REWARD_ISSUED: { type: 'PROJECTION_UPDATED', flowType: 'PROJECTION', category: 'rewards' },
+  HERO_LEVELED_UP: { type: 'FLOW_TRIGGER', flowType: 'PROJECTION', category: 'progression' },
   CHARACTER_MOVED: { type: 'CONTEXT_UPDATED', flowType: 'CONTEXT', category: 'characters' },
   CHRONICLE_EVENT_RECORDED: { type: 'CHRONICLE_EVENT', flowType: 'OBSERVER', category: 'chronicle' },
 };

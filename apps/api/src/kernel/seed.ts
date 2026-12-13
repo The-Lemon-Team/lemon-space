@@ -1,5 +1,6 @@
 import { AchievementDef, Epoch } from '../domain/types';
 import { ensureIdeaMapSeeded } from './idea-map.seed';
+import { ensureProgressionSeeded } from './progression.seed';
 import { SpaceKernel } from './kernel';
 import { SpaceService } from './space.service';
 
@@ -148,6 +149,7 @@ function ensureEpochsAndAchievementsSeeded(kernel: SpaceKernel): void {
 export function ensureSeeded(svc: SpaceService): void {
   ensureIdeaMapSeeded(svc.kernel);
   ensureEpochsAndAchievementsSeeded(svc.kernel);
+  ensureProgressionSeeded(svc.kernel);
   if (svc.kernel.world.players.size > 0) return;
 
   const master = svc.registerPlayer({

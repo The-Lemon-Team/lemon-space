@@ -2,9 +2,13 @@ import { join } from 'node:path';
 import { Inject, Module, OnModuleDestroy } from '@nestjs/common';
 import { APP_FILTER } from '@nestjs/core';
 import { Subscription } from 'rxjs';
+import { AchievementsController } from '../achievements/achievements.controller';
+import { AchievementsService } from '../achievements/achievements.service';
 import { SpaceNatsBridgeService } from '../bus/space-nats.service';
 import { DatabaseService } from '../database/database.service';
 import { EpochRepository } from '../database/epoch.repository';
+import { HeroicPathController } from '../heroic-path/heroic-path.controller';
+import { HeroicPathService } from '../heroic-path/heroic-path.service';
 import { IdeaMapController } from '../idea-map/idea-map.controller';
 import { IdeaMapService } from '../idea-map/idea-map.service';
 import { JsonlJournal } from '../journal/journal';
@@ -62,7 +66,13 @@ export async function buildPersistentSpace(
 }
 
 @Module({
-  controllers: [SpaceController, TowersController, IdeaMapController],
+  controllers: [
+    SpaceController,
+    TowersController,
+    IdeaMapController,
+    AchievementsController,
+    HeroicPathController,
+  ],
   providers: [
     {
       provide: DatabaseService,
@@ -98,6 +108,8 @@ export async function buildPersistentSpace(
     },
     TowersAggregatorService,
     IdeaMapService,
+    AchievementsService,
+    HeroicPathService,
     {
       provide: APP_FILTER,
       useClass: DomainExceptionFilter,

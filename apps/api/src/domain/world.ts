@@ -3,6 +3,7 @@ import { DomainEvent, eventActor } from './events';
 import { extractTopics, normalizeTopic } from './topics';
 import {
   AchievementDef,
+  AchievementGrantRecord,
   Assignment,
   Character,
   CharacterActionEntry,
@@ -13,11 +14,13 @@ import {
   Epoch,
   EpochParticipant,
   HallOfFameRecord,
+  HeroZonePresenceRecord,
   HeroicWaypoint,
   HistoryEntry,
   IssuedAchievement,
   LedgerEntry,
   Participant,
+  PathRewardRecord,
   Player,
   Project,
   Rotation,
@@ -66,6 +69,11 @@ export class World {
   >();
   readonly achievementDefs = new Map<string, AchievementDef>();
   readonly issuedAchievements: IssuedAchievement[] = [];
+  readonly achievementGrants: AchievementGrantRecord[] = [];
+  readonly achievementGrantsBySourceRef = new Map<string, AchievementGrantRecord>();
+  readonly heroZones = new Map<string, Map<string, HeroZonePresenceRecord>>();
+  readonly pathRewards: PathRewardRecord[] = [];
+  readonly pathRewardsBySourceRef = new Map<string, PathRewardRecord>();
   readonly chronicle: ChronicleEvent[] = [];
   readonly characterActions = new Map<string, CharacterActionEntry[]>();
   readonly characterPaths = new Map<string, CharacterPathNode[]>();
@@ -252,6 +260,53 @@ export class World {
         b.contributionsCount + b.achievementsCount - (a.contributionsCount + a.achievementsCount) ||
         b.lastContributionAt - a.lastContributionAt,
     );
+  }
+
+  zonesOfActor(actorId: string): HeroZonePresenceRecord[] {
+    const key = actorId.trim().toLowerCase();
+    const map = this.heroZones.get(key);
+    return map ? [...map.values()].sort((a, b) => b.lastActiveAt - a.lastActiveAt) : [];
+  }
+
+  rewardsOfActor(actorId: string): PathRewardRecord[] {
+    const key = actorId.trim().toLowerCase();
+    return this.pathRewards.filter((r) =>
+      r.recipientActorIds.some((id) => id.trim().toLowerCase() === key),
+    );
+  }
+
+  grantsOfActor(actorId: string): AchievementGrantRecord[] {
+    const key = actorId.trim().toLowerCase();
+    return this.achievementGrants.filter((g) =>
+      g.recipientActorIds.some((id) => id.trim().toLowerCase() === key),
+    );
+  }
+
+  hasActorAchievementCode(actorId: string, code: string): boolean {
+    const key = actorId.trim().toLowerCase();
+    const normCode = code.trim().toLowerCase();
+    return this.achievementGrants.some(
+      (g) =>
+        g.code.toLowerCase() === normCode &&
+        g.recipientActorIds.some((id) => id.trim().toLowerCase() === key),
+    );
+  }
+
+  totalXpOfActor(actorId: string): number {
+    const key = actorId.trim().toLowerCase();
+    let total = 0;
+    for (const r of this.pathRewards) {
+      const matchedId = r.recipientActorIds.find((id) => id.trim().toLowerCase() === key);
+      if (matchedId) {
+        total += r.perActorPP[matchedId] ?? r.ppBreakdown.totalPP ?? 0;
+      }
+    }
+    for (const g of this.achievementGrants) {
+      if (g.recipientActorIds.some((id) => id.trim().toLowerCase() === key)) {
+        total += g.points;
+      }
+    }
+    return total;
   }
 
   // ---- свёртка ----
@@ -802,6 +857,101 @@ export class World {
         }
         return;
       }
+      case 'ACHIEVEMENT_GRANTED': {
+        const grant = structuredClone(ev.data.grant);
+        this.achievementGrants.push(grant);
+        if (grant.sourceRef) {
+          this.achievementGrantsBySourceRef.set(grant.sourceRef, grant);
+        }
+        // Mirror into issuedAchievements for legacy views & bootstrap
+        for (const actorId of grant.recipientActorIds) {
+          const matchedChar = this.findCharacterByActor(actorId, grant.recipientNames[actorId]);
+          this.issuedAchievements.push({
+            id: `${grant.id}:${actorId}`,
+            achievementId: grant.definitionId,
+            grantId: grant.id,
+            code: grant.code,
+            title: grant.title,
+            description: grant.description,
+            icon: grant.icon,
+            imageUrl: grant.imageUrl,
+            rarity: grant.rarity,
+            points: grant.points,
+            actorId,
+            characterId: matchedChar?.id ?? null,
+            playerId: matchedChar?.playerId ?? null,
+            recipientName: grant.recipientNames[actorId] ?? actorId,
+            issuer: grant.issuer,
+            sourceProject: grant.sourceProject,
+            reason: grant.reason,
+            towerElement: grant.towerElement,
+            epochIds: [...grant.epochIds],
+            pointId: grant.pointId,
+            rewardId: grant.rewardId,
+            skillIds: [...grant.skillIds],
+            location: matchedChar ? { ...matchedChar.mapLocation } : null,
+            meta: grant.meta,
+            issuedAt: grant.issuedAt,
+          });
+        }
+        return;
+      }
+      case 'HERO_ZONE_UPSERTED': {
+        const key = ev.data.actorId.trim().toLowerCase();
+        let map = this.heroZones.get(key);
+        if (!map) {
+          map = new Map();
+          this.heroZones.set(key, map);
+        }
+        const day = new Date(ev.at).toISOString().slice(0, 10);
+        const existing = map.get(ev.data.zone.zoneId);
+        const activeDays = Array.from(
+          new Set([...(existing?.activeDays ?? []), ...(ev.data.zone.activeDays ?? []), day]),
+        );
+        map.set(ev.data.zone.zoneId, {
+          ...structuredClone(ev.data.zone),
+          since: existing ? existing.since : ev.data.zone.since,
+          lastActiveAt: ev.at,
+          activeDays,
+        });
+        return;
+      }
+      case 'HERO_ZONE_LEFT': {
+        const key = ev.data.actorId.trim().toLowerCase();
+        this.heroZones.get(key)?.delete(ev.data.zoneId);
+        return;
+      }
+      case 'WAYPOINT_PARTICIPANT_SET': {
+        const wp = this.waypoints.get(ev.data.waypointId);
+        if (!wp) return;
+        const list = new Set(wp.participantActorIds ?? []);
+        if (ev.data.action === 'JOIN') list.add(ev.data.actorId);
+        else list.delete(ev.data.actorId);
+        wp.participantActorIds = [...list];
+        wp.updatedAt = ev.at;
+        return;
+      }
+      case 'PATH_REWARD_ISSUED': {
+        const reward = structuredClone(ev.data.reward);
+        this.pathRewards.push(reward);
+        if (reward.sourceRef) {
+          this.pathRewardsBySourceRef.set(reward.sourceRef, reward);
+        }
+        // Track passive activity day on matching active zones
+        if (reward.zoneId) {
+          const day = new Date(ev.at).toISOString().slice(0, 10);
+          for (const actorId of reward.recipientActorIds) {
+            const z = this.heroZones.get(actorId.trim().toLowerCase())?.get(reward.zoneId);
+            if (z) {
+              z.lastActiveAt = ev.at;
+              if (!z.activeDays.includes(day)) z.activeDays.push(day);
+            }
+          }
+        }
+        return;
+      }
+      case 'HERO_LEVELED_UP':
+        return;
       case 'CHARACTER_MOVED': {
         const c = this.characters.get(ev.data.characterId);
         if (c) {
@@ -1039,17 +1189,21 @@ export class World {
       case 'EPOCH_ENDED':
         return 'EPOCH';
       case 'ACHIEVEMENT_ISSUED':
+      case 'ACHIEVEMENT_GRANTED':
         return 'ACHIEVEMENT';
       case 'CHARACTER_CREATED':
       case 'CHARACTER_MOVED':
       case 'PARTICIPANT_JOINED':
       case 'PARTICIPANT_LEFT':
+      case 'HERO_ZONE_UPSERTED':
+      case 'HERO_LEVELED_UP':
         return 'CHARACTER';
       case 'TASK_PUBLISHED':
       case 'ASSIGNMENT_CLAIMED':
       case 'ASSIGNMENT_VERIFIED':
       case 'PROJECT_CREATED':
       case 'PROJECT_COMPLETED':
+      case 'PATH_REWARD_ISSUED':
         return 'TASK';
       case 'WAYPOINT_CREATED':
       case 'WAYPOINT_GRADUATED_TO_STATION':
@@ -1076,6 +1230,14 @@ export class World {
       }
       case 'ACHIEVEMENT_ISSUED':
         return `Достижение: ${ev.data.achievement.icon} ${ev.data.achievement.title}`;
+      case 'ACHIEVEMENT_GRANTED':
+        return `Достижение: ${ev.data.grant.icon} ${ev.data.grant.title}`;
+      case 'PATH_REWARD_ISSUED':
+        return `Награда пути: ${ev.data.reward.title}`;
+      case 'HERO_LEVELED_UP':
+        return `Новый уровень: Lv.${ev.data.newLevel} (${ev.data.actorId})`;
+      case 'HERO_ZONE_UPSERTED':
+        return `Зона работы: ${ev.data.zone.emoji} ${ev.data.zone.title}`;
       case 'CHARACTER_MOVED':
         return `Перемещение на карте`;
       case 'SIGNAL_POSTED':
@@ -1099,6 +1261,9 @@ export class World {
       return [...(this.epochs.get(ev.data.epochId)?.tags ?? [])];
     }
     if (ev.type === 'ACHIEVEMENT_ISSUED') return ['achievement', ev.data.achievement.code];
+    if (ev.type === 'ACHIEVEMENT_GRANTED') return ['achievement', ev.data.grant.code, ...ev.data.grant.skillIds];
+    if (ev.type === 'PATH_REWARD_ISSUED') return ['reward', 'xp', ...ev.data.reward.skillIds];
+    if (ev.type === 'HERO_LEVELED_UP') return ['level-up', `lv-${ev.data.newLevel}`];
     return [];
   }
 
@@ -1153,6 +1318,19 @@ export class World {
         const a = ev.data.achievement;
         return `${a.recipientName} получил достижение ${a.icon} «${a.title}» (+${a.points})`;
       }
+      case 'ACHIEVEMENT_GRANTED': {
+        const g = ev.data.grant;
+        const who = g.recipientActorIds.map((id) => g.recipientNames[id] ?? id).join(', ');
+        return `${who}: достижение ${g.icon} «${g.title}» (+${g.points} XP)`;
+      }
+      case 'PATH_REWARD_ISSUED': {
+        const r = ev.data.reward;
+        return `Награда «${r.title}» (+${r.ppBreakdown.totalPP} PP, участников: ${r.recipientActorIds.length})`;
+      }
+      case 'HERO_LEVELED_UP':
+        return `${ev.data.actorId} достиг уровня Lv.${ev.data.newLevel} (${ev.data.totalXp} XP) благодаря «${ev.data.triggerTitle}»`;
+      case 'HERO_ZONE_UPSERTED':
+        return `${ev.data.actorId} работает в зоне ${ev.data.zone.emoji} «${ev.data.zone.title}»${ev.data.zone.currentWorkSummary ? `: ${ev.data.zone.currentWorkSummary}` : ''}`;
       case 'WAYPOINT_CREATED':
         return `Новая точка пути: ${ev.data.waypoint.emoji} «${ev.data.waypoint.title}»`;
       case 'WAYPOINT_GRADUATED_TO_STATION':

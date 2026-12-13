@@ -328,9 +328,12 @@ export interface HeroicWaypoint {
   stage: WaypointStage;
   parentId: string | null;
   originStationId: string | null;
+  zoneId?: string | null;
   rationale: string;
   curatorActorId: string | null;
   curatorName: string;
+  participantActorIds?: string[];
+  skillIds?: string[];
   approvals: WaypointApproval[];
   tasksBoardId: string | null;
   attachedTaskIds: string[];
@@ -446,8 +449,10 @@ export interface AchievementDef {
   title: string;
   description: string;
   icon: string;
+  imageUrl?: string | null;
   rarity: AchievementRarity;
   points: number;
+  towerElement?: TowerAffiliation | null;
   epochId: string | null;
   project: string;
   createdAt: number;
@@ -456,20 +461,105 @@ export interface AchievementDef {
 export interface IssuedAchievement {
   id: string;
   achievementId: string | null;
+  grantId?: string | null;
   code: string;
   title: string;
   description: string;
   icon: string;
+  imageUrl?: string | null;
   rarity: AchievementRarity;
   points: number;
+  actorId?: string | null;
   characterId: string | null;
   playerId: string | null;
   recipientName: string;
   issuer: string;
   sourceProject: string;
   reason: string;
+  towerElement?: TowerAffiliation | null;
   epochIds: string[];
+  pointId?: string | null;
+  rewardId?: string | null;
+  skillIds?: string[];
   location: CharacterLocation | null;
+  meta?: Record<string, unknown>;
+  issuedAt: number;
+}
+
+// ====================================================================
+// Extracted Core: Multi-Zone Presence, Path Rewards & Achievement Grants
+// ====================================================================
+
+export interface HeroZonePresenceRecord {
+  actorId: string;
+  zoneId: string;
+  zoneKind: 'TOWER' | 'PROJECT' | 'POINT';
+  title: string;
+  emoji: string;
+  towerElement: TowerAffiliation | null;
+  role: string | null;
+  currentWorkSummary: string | null;
+  activeTaskIds: string[];
+  skillIds: string[];
+  targetPoints: number | null;
+  x: number;
+  y: number;
+  since: number;
+  lastActiveAt: number;
+  activeDays: string[];
+}
+
+export interface PathRewardRecord {
+  id: string;
+  sourceRef: string | null;
+  title: string;
+  summary: string;
+  pointId: string | null;
+  zoneId: string | null;
+  taskId: string | null;
+  towerElement: TowerAffiliation | null;
+  recipientActorIds: string[];
+  recipientRoles: Record<string, 'CURATOR' | 'LEAD' | 'PARTICIPANT' | 'PERFORMER' | 'REVIEWER'>;
+  ppBreakdown: import('@lemon/contracts').PathPointsBreakdown;
+  perActorPP: Record<string, number>;
+  skillIds: string[];
+  portfolioItemIds: string[];
+  economyTxRefs: Array<{
+    actorId: string;
+    txId: string;
+    currency: string;
+    amount: number;
+  }>;
+  achievementGrantIds: string[];
+  epochIds: string[];
+  issuedBy: string;
+  issuedAt: number;
+}
+
+export interface AchievementGrantRecord {
+  id: string;
+  sourceRef: string | null;
+  definitionId: string | null;
+  code: string;
+  title: string;
+  description: string;
+  icon: string;
+  imageUrl: string | null;
+  rarity: AchievementRarity;
+  points: number;
+  recipientActorIds: string[];
+  recipientNames: Record<string, string>;
+  issuer: string;
+  issuerActorId: string | null;
+  sourceProject: string;
+  reason: string;
+  towerElement: TowerAffiliation | null;
+  epochIds: string[];
+  pointId: string | null;
+  zoneId: string | null;
+  rewardId: string | null;
+  skillIds: string[];
+  visibility: 'PUBLIC' | 'PRIVATE';
   meta?: Record<string, unknown>;
   issuedAt: number;
 }

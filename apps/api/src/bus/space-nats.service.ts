@@ -80,6 +80,15 @@ export function resolveSpaceNatsRoute(ev: DomainEvent): { domain: string; event:
       return { domain: 'achievement', event: 'defined' };
     case 'ACHIEVEMENT_ISSUED':
       return { domain: 'achievement', event: 'issued' };
+    case 'ACHIEVEMENT_GRANTED':
+      return { domain: 'achievement', event: 'granted' };
+    case 'PATH_REWARD_ISSUED':
+      return { domain: 'reward', event: 'issued' };
+    case 'HERO_LEVELED_UP':
+      return { domain: 'hero', event: 'leveled_up' };
+    case 'HERO_ZONE_UPSERTED':
+    case 'HERO_ZONE_LEFT':
+      return { domain: 'hero', event: 'zone_updated' };
     case 'HALL_OF_FAME_RECORDED':
       return { domain: 'achievement', event: 'recorded' };
     case 'CHRONICLE_EVENT_RECORDED':
@@ -137,6 +146,41 @@ export function buildSpaceEnvelope(ev: DomainEvent, activeEpochIds: string[]): S
   } else if (ev.type === 'ACHIEVEMENT_ISSUED') {
     for (const id of ev.data.achievement.epochIds) epochIds.add(id);
     extraTags.push(ev.data.achievement.code);
+  } else if (ev.type === 'ACHIEVEMENT_GRANTED') {
+    for (const id of ev.data.grant.epochIds) epochIds.add(id);
+    extraTags.push(ev.data.grant.code, ...ev.data.grant.skillIds);
+  } else if (ev.type === 'PATH_REWARD_ISSUED') {
+    for (const id of ev.data.reward.epochIds) epochIds.add(id);
+    extraTags.push('xp', ...ev.data.reward.skillIds);
+  } else if (ev.type === 'HERO_LEVELED_UP') {
+    extraTags.push('level-up', `lv-${ev.data.newLevel}`);
+  }
+
+  // Expose top-level canonical fields for clean cross-project consumption while keeping `data` intact
+  const flatFields: Record<string, unknown> = {};
+  if (ev.type === 'ACHIEVEMENT_GRANTED') {
+    flatFields.actorId = ev.data.grant.recipientActorIds[0] ?? null;
+    flatFields.recipientActorIds = ev.data.grant.recipientActorIds;
+    flatFields.grant = ev.data.grant;
+    flatFields.achievement = ev.data.grant;
+  } else if (ev.type === 'ACHIEVEMENT_ISSUED') {
+    flatFields.actorId = ev.data.achievement.actorId ?? ev.data.achievement.characterId ?? null;
+    flatFields.achievement = ev.data.achievement;
+  } else if (ev.type === 'PATH_REWARD_ISSUED') {
+    flatFields.actorId = ev.data.reward.recipientActorIds[0] ?? null;
+    flatFields.recipientActorIds = ev.data.reward.recipientActorIds;
+    flatFields.reward = ev.data.reward;
+  } else if (ev.type === 'HERO_LEVELED_UP') {
+    flatFields.actorId = ev.data.actorId;
+    flatFields.heroId = ev.data.actorId;
+    flatFields.prevLevel = ev.data.prevLevel;
+    flatFields.newLevel = ev.data.newLevel;
+    flatFields.totalXp = ev.data.totalXp;
+    flatFields.triggerTitle = ev.data.triggerTitle;
+  } else if (ev.type === 'HERO_ZONE_UPSERTED') {
+    flatFields.actorId = ev.data.actorId;
+    flatFields.heroId = ev.data.actorId;
+    flatFields.zone = ev.data.zone;
   }
 
   return {
@@ -157,6 +201,7 @@ export function buildSpaceEnvelope(ev: DomainEvent, activeEpochIds: string[]): S
       type: ev.type,
       seq: ev.seq,
       at: ev.at,
+      ...flatFields,
       data: ev.data,
       activeEpochIds: Array.from(epochIds),
     },

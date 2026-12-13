@@ -1,0 +1,18 @@
+{
+  "name": "@lemon/space-sdk",
+  "version": "0.1.0",
+  "description": "TypeScript SDK and HTTP client for Lemon Space: Heroic Path, Multi-Zone Presence, Achievements Emitter, Path Rewards, and Traceable XP Progression",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "test": "npm run build && node --test test/*.test.mjs"
+  },
+  "dependencies": {
+    "@lemon/contracts": "file:../../../lemon-actions/packages/lemon-contracts"
+  },
+  "devDependencies": {
+    "@types/node": "^20.14.0",
+    "typescript": "^5.5.0"
+  }
+}

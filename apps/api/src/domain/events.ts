@@ -1,16 +1,19 @@
 import {
   AchievementDef,
+  AchievementGrantRecord,
   Actor,
   Assignment,
   CharacterLocation,
   ChronicleEvent,
   Epoch,
   HallOfFameRecord,
+  HeroZonePresenceRecord,
   HeroicWaypoint,
   IdeaBoardNote,
   IssuedAchievement,
   LedgerEntry,
   ParticipantSource,
+  PathRewardRecord,
   Project,
   Signal,
   SpaceCenterState,
@@ -120,6 +123,21 @@ export interface EventMap {
 
   ACHIEVEMENT_DEFINED: { definition: AchievementDef };
   ACHIEVEMENT_ISSUED: { achievement: IssuedAchievement };
+  ACHIEVEMENT_GRANTED: { grant: AchievementGrantRecord };
+
+  HERO_ZONE_UPSERTED: { actorId: string; zone: HeroZonePresenceRecord };
+  HERO_ZONE_LEFT: { actorId: string; zoneId: string };
+  WAYPOINT_PARTICIPANT_SET: { waypointId: string; actorId: string; action: 'JOIN' | 'LEAVE' };
+  PATH_REWARD_ISSUED: { reward: PathRewardRecord };
+  HERO_LEVELED_UP: {
+    actorId: string;
+    prevLevel: number;
+    newLevel: number;
+    totalXp: number;
+    triggerKind: 'PATH_REWARD' | 'ACHIEVEMENT';
+    triggerId: string;
+    triggerTitle: string;
+  };
 
   CHARACTER_MOVED: {
     characterId: string;
