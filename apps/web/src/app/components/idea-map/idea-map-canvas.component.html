@@ -39,6 +39,17 @@
           />
         }
       }
+
+      @for (edge of focusedHeroRouteEdges(); track edge.id) {
+        <path
+          [attr.d]="edge.d"
+          fill="none"
+          [attr.stroke]="edge.stroke"
+          stroke-width="3.2"
+          stroke-opacity="0.92"
+          [attr.stroke-dasharray]="edge.dashed ? '8 5' : null"
+        />
+      }
     </svg>
 
     <!-- STATIONS MODE -->
@@ -46,32 +57,79 @@
       @for (st of stations(); track st.id) {
         <div
           data-node-interactive="true"
-          class="node-anchor"
+          class="node-anchor transition-opacity"
+          [class.opacity-45]="focusedActorId() && !isStationFocusedForHero(st.id)"
           [style.left.px]="st.x"
           [style.top.px]="st.y"
           (pointerdown)="onNodePointerDown($event, 'station', st)"
         >
           <div
             class="node-card"
-            [class.node-selected]="selectedKind() === 'station' && selectedId() === st.id"
+            [class.node-selected]="(selectedKind() === 'station' && selectedId() === st.id) || isStationFocusedForHero(st.id)"
           >
             <!-- 1 calm outer rotating contour + 1 inner opaque circle -->
-            <div class="ring-orbit" [style.border-color]="st.accent"></div>
-            <div class="inner-core" [style.border-color]="st.accent">
+            <div
+              class="ring-orbit"
+              [style.border-color]="isStationFocusedForHero(st.id) ? '#34d399' : st.accent"
+            ></div>
+            <div
+              class="inner-core"
+              [style.border-color]="isStationFocusedForHero(st.id) ? '#34d399' : st.accent"
+            >
               <span class="text-2xl leading-none">{{ st.emoji }}</span>
             </div>
 
             <!-- Unified single participant count circle on rim -->
             <span
               class="resident-count-badge"
-              [title]="'Участников на станции: ' + st.residents.length"
+              [title]="'Активных героев / резидентов: ' + (heroesAtStation(st.id).length || st.residents.length)"
             >
-              👥 {{ st.residents.length }}
+              👥 {{ heroesAtStation(st.id).length || st.residents.length }}
             </span>
           </div>
 
           <div class="node-title">{{ st.title }}</div>
           <div class="node-subtitle">{{ residentNames(st) }}</div>
+
+          @if (heroesAtStation(st.id).length > 0) {
+            <div class="mt-1 flex items-center justify-center gap-1 flex-wrap max-w-[180px]">
+              @for (hero of heroesAtStation(st.id); track hero.actorId) {
+                <button
+                  type="button"
+                  (pointerdown)="$event.stopPropagation()"
+                  (click)="onHeroChipClick($event, hero.actorId)"
+                  [class]="
+                    focusedActorId() === hero.actorId
+                      ? 'bg-emerald-400 text-slate-950 border-emerald-300 font-bold shadow'
+                      : 'bg-slate-900/90 text-emerald-200 border-emerald-400/45 hover:bg-slate-800'
+                  "
+                  class="px-1.5 py-0.5 rounded-full border text-[10px] leading-tight cursor-pointer transition whitespace-nowrap"
+                  [title]="'Открыть Героический путь: ' + heroShortName(hero) + ' (Lv.' + hero.progression.level + ')'"
+                >
+                  📍 {{ heroShortName(hero) }}
+                </button>
+              }
+            </div>
+          }
+        </div>
+      }
+
+      @for (ez of extraFocusedZones(); track ez.zoneId) {
+        <div
+          data-node-interactive="true"
+          class="node-anchor"
+          [style.left.px]="ez.x"
+          [style.top.px]="ez.y"
+        >
+          <div class="node-card node-selected">
+            <div class="ring-orbit" style="border-color: #34d399"></div>
+            <div class="inner-core" style="border-color: #34d399">
+              <span class="text-2xl leading-none">{{ ez.emoji }}</span>
+            </div>
+            <span class="resident-count-badge">📍</span>
+          </div>
+          <div class="node-title text-emerald-200">{{ ez.title }}</div>
+          <div class="node-subtitle text-emerald-300/80">{{ ez.workPoints }} PP · активная зона</div>
         </div>
       }
 
@@ -95,42 +153,60 @@
 
     <!-- HEROIC PATH MODE -->
     @if (mode() === 'heroic') {
-      <!-- Faint origin station anchors for context -->
+      <!-- Faint origin station anchors (highlighted if hero is currently located there) -->
       @for (anchor of anchorStations(); track anchor.id) {
         <div
-          class="node-anchor opacity-45 pointer-events-none"
+          class="node-anchor pointer-events-none transition-opacity"
+          [class.opacity-100]="isStationFocusedForHero(anchor.id)"
+          [class.opacity-45]="!isStationFocusedForHero(anchor.id)"
           [style.left.px]="anchor.x"
           [style.top.px]="anchor.y"
         >
-          <div class="w-10 h-10 rounded-full border border-dashed flex items-center justify-center bg-slate-950/70" [style.border-color]="anchor.accent">
+          <div
+            class="w-11 h-11 rounded-full border flex items-center justify-center bg-slate-950/80"
+            [class.border-dashed]="!isStationFocusedForHero(anchor.id)"
+            [class.ring-2]="isStationFocusedForHero(anchor.id)"
+            [class.ring-emerald-400]="isStationFocusedForHero(anchor.id)"
+            [style.border-color]="isStationFocusedForHero(anchor.id) ? '#34d399' : anchor.accent"
+          >
             <span class="text-sm">{{ anchor.emoji }}</span>
           </div>
-          <div class="text-[10px] text-slate-300 mt-1 whitespace-nowrap">{{ anchor.title }}</div>
+          <div class="text-[10px] mt-1 whitespace-nowrap" [class]="isStationFocusedForHero(anchor.id) ? 'text-emerald-300 font-semibold' : 'text-slate-300'">
+            {{ isStationFocusedForHero(anchor.id) ? '📍 ' : '' }}{{ anchor.title }}
+          </div>
         </div>
       }
 
       @for (wp of waypoints(); track wp.id) {
         <div
           data-node-interactive="true"
-          class="node-anchor"
+          class="node-anchor transition-opacity"
+          [class.opacity-35]="focusedActorId() && !isWaypointInHeroPath(wp.id)"
           [style.left.px]="wp.x"
           [style.top.px]="wp.y"
           (pointerdown)="onNodePointerDown($event, 'waypoint', wp)"
         >
           <div
             class="node-card"
-            [class.node-selected]="selectedKind() === 'waypoint' && selectedId() === wp.id"
+            [class.node-selected]="(selectedKind() === 'waypoint' && selectedId() === wp.id) || isWaypointInHeroPath(wp.id)"
           >
             <!-- Outer ring slowly rotates on active / done / review points -->
             <div
               class="ring-orbit"
               [class.ring-paused]="wp.stage === 'rest'"
-              [style.border-color]="stageInfo(wp.stage).ring"
+              [style.border-color]="isWaypointInHeroPath(wp.id) ? '#facc15' : stageInfo(wp.stage).ring"
             ></div>
-            <div class="inner-core" [style.border-color]="stageInfo(wp.stage).ring">
+            <div
+              class="inner-core"
+              [style.border-color]="isWaypointInHeroPath(wp.id) ? '#facc15' : stageInfo(wp.stage).ring"
+            >
               <span class="text-xl leading-none">{{ wp.emoji }}</span>
             </div>
-            @if (wp.approvals.length > 0) {
+            @if (isWaypointInHeroPath(wp.id) && heroPointWorkPoints(wp.id) > 0) {
+              <span class="approval-badge" title="Очки вклада героя на этой точке">
+                ⚡ {{ heroPointWorkPoints(wp.id) }} PP
+              </span>
+            } @else if (wp.approvals.length > 0) {
               <span class="approval-badge" title="Количество апрувов">👍 {{ wp.approvals.length }}</span>
             }
           </div>

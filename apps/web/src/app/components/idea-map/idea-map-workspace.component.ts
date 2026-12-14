@@ -2,6 +2,8 @@ import { ChangeDetectionStrategy, Component, OnInit, inject } from '@angular/cor
 import { IdeaMapStore } from '../../core/services/idea-map.store';
 import { SpaceStoreService } from '../../core/services/space-store.service';
 import { SpaceTheme } from '../../core/models/idea-map.models';
+import { SpaceHeroPresenceSummaryView } from '../../core/models/heroic-path.models';
+import { HeroicPathDrawerComponent } from './heroic-path-drawer.component';
 import { IdeaMapBackdropComponent } from './idea-map-backdrop.component';
 import { IdeaMapCanvasComponent } from './idea-map-canvas.component';
 import { IdeaMapInspectorComponent } from './idea-map-inspector.component';
@@ -15,6 +17,7 @@ import { IdeaMapModalsComponent } from './idea-map-modals.component';
     IdeaMapCanvasComponent,
     IdeaMapInspectorComponent,
     IdeaMapModalsComponent,
+    HeroicPathDrawerComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './idea-map-workspace.component.html',
@@ -32,6 +35,19 @@ export class IdeaMapWorkspaceComponent implements OnInit {
 
   ngOnInit(): void {
     void this.store.loadSnapshot();
+  }
+
+  heroLabel(hero: SpaceHeroPresenceSummaryView): string {
+    return hero.displayName?.trim() || hero.actorId.replace(/^actor-/, '');
+  }
+
+  onSwitchToHeroicMap(): void {
+    this.store.mapMode.set('heroic');
+  }
+
+  onSelectWaypointFromDrawer(waypointId: string): void {
+    this.store.mapMode.set('heroic');
+    void this.store.selectTarget('waypoint', waypointId);
   }
 
   async onArchiveHallOfFame(waypointId: string): Promise<void> {

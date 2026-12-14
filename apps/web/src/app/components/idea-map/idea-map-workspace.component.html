@@ -79,6 +79,47 @@
     </button>
   </div>
 
+  <!-- Floating Hero Presence Selector Strip (Shared Map <-> Specific Character Heroic Path) -->
+  @if (store.presenceHeroes().length > 0) {
+    <div
+      class="absolute top-16 left-3 z-20 flex items-center gap-1.5 flex-wrap max-w-[calc(100vw-430px)] px-2.5 py-1.5 rounded-2xl bg-slate-900/90 backdrop-blur-md border border-slate-700/75 shadow-lg"
+    >
+      <button
+        type="button"
+        (click)="store.selectHero(null)"
+        [class]="
+          !store.selectedHeroActorId()
+            ? 'bg-emerald-400 text-slate-950 font-bold border-emerald-300'
+            : 'bg-slate-950/70 text-slate-300 border-slate-700 hover:text-white'
+        "
+        class="px-2 py-1 rounded-xl border text-[11px] cursor-pointer transition whitespace-nowrap"
+      >
+        🌍 Общая карта ({{ store.presenceHeroes().length }})
+      </button>
+
+      @for (hero of store.presenceHeroes().slice(0, 8); track hero.actorId) {
+        <button
+          type="button"
+          (click)="store.selectHero(hero.actorId)"
+          [class]="
+            store.selectedHeroActorId() === hero.actorId
+              ? 'bg-amber-400 text-slate-950 font-bold border-amber-300'
+              : 'bg-slate-950/65 text-slate-200 border-slate-700/80 hover:border-emerald-400/50 hover:text-white'
+          "
+          class="px-2 py-1 rounded-xl border text-[11px] cursor-pointer transition whitespace-nowrap inline-flex items-center gap-1"
+          [title]="hero.primaryZone ? 'Сейчас: ' + hero.primaryZone.title : 'Открыть путь героя'"
+        >
+          <span>{{ hero.primaryZone?.emoji || '🧭' }}</span>
+          <span>{{ heroLabel(hero) }}</span>
+          <span class="font-mono text-[10px] opacity-80">Lv.{{ hero.progression.level }}</span>
+          @if (hero.achievementsCount > 0) {
+            <span class="text-[10px] opacity-85">🏆{{ hero.achievementsCount }}</span>
+          }
+        </button>
+      }
+    </div>
+  }
+
   <!-- Bottom announcement banner (#space-center bus feed) -->
   <div class="absolute bottom-3 left-4 z-20 flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-900/85 backdrop-blur-sm border border-slate-700/70 text-xs text-slate-300 shadow-lg max-w-md">
     <span class="px-1.5 py-0.5 rounded bg-amber-400/20 text-amber-300 font-semibold text-[10px]">#space-center</span>
@@ -98,16 +139,39 @@
     [panX]="store.panX()"
     [panY]="store.panY()"
     [zoom]="store.zoom()"
+    [presenceHeroes]="store.presenceHeroes()"
+    [focusedActorId]="store.selectedHeroActorId()"
+    [focusedHeroPath]="store.selectedHeroPath()"
     (panChange)="store.panX.set($event.panX); store.panY.set($event.panY)"
     (zoomChange)="store.zoom.set($event)"
     (selectStation)="store.selectTarget('station', $event)"
     (selectWaypoint)="store.selectTarget('waypoint', $event)"
+    (selectHero)="store.selectHero($event)"
     (openHallOfFame)="store.showHallOfFameModal.set(true)"
     (nodeMoved)="store.moveNode($event.kind, $event.id, $event.x, $event.y)"
   />
 
+  <!-- Focused Heroic Path & Presence Drawer -->
+  @if (store.selectedHeroActorId(); as focusedHeroId) {
+    <app-heroic-path-drawer
+      [actorId]="focusedHeroId"
+      [heroSummary]="store.selectedHeroSummary()"
+      [heroPath]="store.selectedHeroPath()"
+      [heroAchievements]="store.selectedHeroAchievements()"
+      [stations]="store.stations()"
+      [loading]="store.isHeroPathLoading()"
+      [busy]="store.isHeroActionBusy()"
+      (closed)="store.selectHero(null)"
+      (switchToHeroicMap)="onSwitchToHeroicMap()"
+      (selectWaypoint)="onSelectWaypointFromDrawer($event)"
+      (assignZone)="store.upsertHeroZone(focusedHeroId, $event)"
+      (removeZone)="store.leaveHeroZone(focusedHeroId, $event)"
+      (grantAchievement)="store.grantHeroAchievement($event)"
+    />
+  }
+
   <!-- Selected Node Inspector Drawer -->
-  @if (store.selectedStation() || store.selectedWaypoint()) {
+  @if (!store.selectedHeroActorId() && (store.selectedStation() || store.selectedWaypoint())) {
     <app-idea-map-inspector
       [station]="store.selectedStation()"
       [waypoint]="store.selectedWaypoint()"

@@ -257,6 +257,40 @@
             </div>
           </div>
 
+          @if (store.achievementGrants().length > 0) {
+            <div class="space-y-2">
+              <h3 class="text-xs font-medium text-text-secondary">
+                Достижения героев экосистемы — GEN-36 ({{ store.achievementGrants().length }})
+              </h3>
+              @for (g of store.achievementGrants(); track g.id) {
+                <div class="p-3 rounded-2xl bg-tile-subtle/90 border border-primary-border/40 flex items-center justify-between gap-3">
+                  <div class="flex items-center gap-3 min-w-0">
+                    <span class="w-9 h-9 rounded-xl bg-tile border border-tile-border flex items-center justify-center text-lg flex-shrink-0">
+                      {{ g.icon }}
+                    </span>
+                    <div class="min-w-0">
+                      <div class="text-xs font-medium text-text-main flex items-center gap-1.5 flex-wrap">
+                        <span>{{ g.title }}</span>
+                        <span class="px-1.5 py-0.5 rounded bg-primary-container border border-primary-border font-mono text-[10px] text-primary">
+                          +{{ g.points }} XP · {{ g.rarity }}
+                        </span>
+                        @if (g.recipientActorIds.length > 1) {
+                          <span class="px-1.5 py-0.5 rounded bg-tile border border-tile-border text-[10px] text-text-secondary">
+                            👥 Группа ({{ g.recipientActorIds.length }})
+                          </span>
+                        }
+                      </div>
+                      <div class="text-[11px] text-text-secondary truncate">
+                        {{ g.recipientActorIds.join(', ') }} · {{ g.reason }}
+                      </div>
+                    </div>
+                  </div>
+                  <span class="text-[10px] font-mono text-text-muted flex-shrink-0">{{ g.issuedAt.slice(0, 16).replace('T', ' ') }}</span>
+                </div>
+              }
+            </div>
+          }
+
           <div class="space-y-2">
             <h3 class="text-xs font-medium text-text-secondary">Последние выданные достижения</h3>
             @for (a of store.issuedAchievements(); track a.id) {

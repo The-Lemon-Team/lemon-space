@@ -26,6 +26,7 @@ import {
   TowerSpec,
 } from '../models/space.models';
 import { SpaceTheme } from '../models/idea-map.models';
+import { AchievementGrantView } from '../models/heroic-path.models';
 
 @Injectable({ providedIn: 'root' })
 export class SpaceStoreService {
@@ -56,6 +57,7 @@ export class SpaceStoreService {
   readonly themes = signal<EpochThemeDescriptor[]>([]);
   readonly achievementDefs = signal<AchievementDefView[]>([]);
   readonly issuedAchievements = signal<IssuedAchievementView[]>([]);
+  readonly achievementGrants = signal<AchievementGrantView[]>([]);
   readonly chronicle = signal<ChronicleEventView[]>([]);
 
   readonly inspectedBaseId = signal<string | null>(null);
@@ -135,6 +137,8 @@ export class SpaceStoreService {
       this.impulsesCount.set(data.combinator.optimizer.totalImpulsesEmitted);
       this.isConnected.set(true);
 
+      void this.loadAchievementGrants();
+
       const inspectedCharId = this.selectedCharacterPresence()?.character.id;
       if (inspectedCharId) {
         void this.refreshCharacterPresence(inspectedCharId);
@@ -146,6 +150,18 @@ export class SpaceStoreService {
     } catch (err: any) {
       this.isConnected.set(false);
       this.notify(err?.error?.message ?? 'Не удалось подключиться к локальному бэкенду');
+    }
+  }
+
+  async loadAchievementGrants(actorId?: string): Promise<void> {
+    try {
+      const suffix = actorId ? `?actorId=${encodeURIComponent(actorId)}&limit=100` : '?limit=100';
+      const res = await firstValueFrom(
+        this.http.get<{ grants: AchievementGrantView[] }>(`${this.api}/achievements/grants${suffix}`),
+      );
+      this.achievementGrants.set(res.grants ?? []);
+    } catch {
+      // ignore offline
     }
   }
 

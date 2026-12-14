@@ -6,12 +6,18 @@ import {
   StationNode,
   WaypointStage,
 } from '../../core/models/idea-map.models';
+import {
+  HeroZonePresenceView,
+  HeroicPathResponseView,
+  SpaceHeroPresenceSummaryView,
+} from '../../core/models/heroic-path.models';
 
 export interface GraphEdgeView {
   id: string;
   d: string;
   stroke: string;
   dashed: boolean;
+  highlighted?: boolean;
 }
 
 @Component({
@@ -30,11 +36,15 @@ export class IdeaMapCanvasComponent {
   readonly panX = input<number>(0);
   readonly panY = input<number>(0);
   readonly zoom = input<number>(1);
+  readonly presenceHeroes = input<SpaceHeroPresenceSummaryView[]>([]);
+  readonly focusedActorId = input<string | null>(null);
+  readonly focusedHeroPath = input<HeroicPathResponseView | null>(null);
 
   readonly panChange = output<{ panX: number; panY: number }>();
   readonly zoomChange = output<number>();
   readonly selectStation = output<string>();
   readonly selectWaypoint = output<string>();
+  readonly selectHero = output<string>();
   readonly openHallOfFame = output<void>();
   readonly nodeMoved = output<{ kind: 'station' | 'waypoint'; id: string; x: number; y: number }>();
 
@@ -106,8 +116,124 @@ export class IdeaMapCanvasComponent {
 
   readonly anchorStations = computed(() => {
     const usedIds = new Set(this.waypoints().map((w) => w.originStationId).filter(Boolean) as string[]);
+    for (const z of this.focusedHeroPath()?.activeZones ?? []) {
+      usedIds.add(z.zoneId);
+    }
     return this.stations().filter((s) => usedIds.has(s.id));
   });
+
+  readonly activeHeroesByStation = computed(() => {
+    const map = new Map<string, SpaceHeroPresenceSummaryView[]>();
+    for (const hero of this.presenceHeroes()) {
+      for (const z of hero.activeZones) {
+        const list = map.get(z.zoneId) ?? [];
+        if (!list.some((h) => h.actorId === hero.actorId)) {
+          list.push(hero);
+        }
+        map.set(z.zoneId, list);
+      }
+    }
+    return map;
+  });
+
+  readonly focusedZoneIdSet = computed(() => {
+    const path = this.focusedHeroPath();
+    if (!path) return new Set<string>();
+    return new Set(path.activeZones.map((z) => z.zoneId));
+  });
+
+  readonly focusedPointMap = computed(() => {
+    const map = new Map<string, { heroWorkPoints: number; heroRole: string }>();
+    const path = this.focusedHeroPath();
+    if (!path) return map;
+    for (const pt of path.points) {
+      map.set(pt.id, { heroWorkPoints: pt.heroWorkPoints, heroRole: pt.heroRole });
+    }
+    return map;
+  });
+
+  /** Floating active zones for the focused hero that don't correspond to a known StationNode */
+  readonly extraFocusedZones = computed<HeroZonePresenceView[]>(() => {
+    const path = this.focusedHeroPath();
+    if (!path) return [];
+    const stationIds = new Set(this.stations().map((s) => s.id));
+    return path.activeZones.filter((z) => !stationIds.has(z.zoneId));
+  });
+
+  /** Highlighted route connecting a focused hero's active zones to their Heroic Path waypoints */
+  readonly focusedHeroRouteEdges = computed<GraphEdgeView[]>(() => {
+    const path = this.focusedHeroPath();
+    if (!path) return [];
+    const edges: GraphEdgeView[] = [];
+    const stationById = new Map(this.stations().map((s) => [s.id, s]));
+    const waypointById = new Map(this.waypoints().map((w) => [w.id, w]));
+
+    const resolvedZones = path.activeZones.map((z) => {
+      const st = stationById.get(z.zoneId);
+      return { id: z.zoneId, x: st?.x ?? z.x, y: st?.y ?? z.y };
+    });
+
+    // Connect hero's multi-presence zones together
+    for (let i = 0; i < resolvedZones.length - 1; i++) {
+      const a = resolvedZones[i];
+      const b = resolvedZones[i + 1];
+      edges.push({
+        id: `hero-zone-link-${a.id}-${b.id}`,
+        d: this.curvePath(a.x, a.y, b.x, b.y),
+        stroke: '#34d399',
+        dashed: true,
+        highlighted: true,
+      });
+    }
+
+    // Connect hero's points chronologically or to their zone
+    for (const pt of path.points) {
+      const wp = waypointById.get(pt.id);
+      const px = wp?.x ?? pt.x;
+      const py = wp?.y ?? pt.y;
+      if (pt.zoneId) {
+        const st = stationById.get(pt.zoneId);
+        const z = path.activeZones.find((az) => az.zoneId === pt.zoneId);
+        if (st || z) {
+          edges.push({
+            id: `hero-pt-zone-${pt.id}-${pt.zoneId}`,
+            d: this.curvePath(st?.x ?? z!.x, st?.y ?? z!.y, px, py),
+            stroke: '#facc15',
+            dashed: false,
+            highlighted: true,
+          });
+        }
+      }
+    }
+
+    return edges;
+  });
+
+  heroesAtStation(stationId: string): SpaceHeroPresenceSummaryView[] {
+    return this.activeHeroesByStation().get(stationId) ?? [];
+  }
+
+  heroShortName(hero: SpaceHeroPresenceSummaryView): string {
+    if (hero.displayName?.trim()) return hero.displayName.trim();
+    return hero.actorId.replace(/^actor-/, '');
+  }
+
+  isStationFocusedForHero(stationId: string): boolean {
+    return this.focusedZoneIdSet().has(stationId);
+  }
+
+  isWaypointInHeroPath(waypointId: string): boolean {
+    return this.focusedPointMap().has(waypointId);
+  }
+
+  heroPointWorkPoints(waypointId: string): number {
+    return this.focusedPointMap().get(waypointId)?.heroWorkPoints ?? 0;
+  }
+
+  onHeroChipClick(event: MouseEvent, actorId: string): void {
+    event.stopPropagation();
+    this.selectHero.emit(actorId);
+  }
 
   private curvePath(x1: number, y1: number, x2: number, y2: number): string {
     const mx = (x1 + x2) / 2;

@@ -20,10 +20,21 @@ import {
   normalizeTaskView,
 } from '../models/idea-map.models';
 import { TaskTrackerAccountView, TaskView } from '@lemon/tasks-sdk';
+import {
+  AchievementGrantView,
+  GrantAchievementPayload,
+  HeroAchievementsResponseView,
+  HeroZonePresenceView,
+  HeroicPathResponseView,
+  SpaceHeroPresenceSummaryView,
+  SpacePresenceMapResponseView,
+  UpsertHeroZonePayload,
+} from '../models/heroic-path.models';
 
 @Injectable({ providedIn: 'root' })
 export class IdeaMapStore {
   private readonly http = inject(HttpClient);
+  private readonly spaceApiBase = environment.apiBaseUrl;
   private readonly apiBase = `${environment.apiBaseUrl}/idea-map`;
 
   readonly mapMode = signal<IdeaMapMode>('stations');
@@ -35,6 +46,21 @@ export class IdeaMapStore {
   readonly taskAccounts = signal<TaskTrackerAccountView[]>([]);
   readonly isOffline = signal<boolean>(false);
   readonly isLoading = signal<boolean>(false);
+
+  // Heroic Path & Multi-Zone Presence state (GEN-36 / GEN-39)
+  readonly presenceMap = signal<SpacePresenceMapResponseView | null>(null);
+  readonly presenceHeroes = computed<SpaceHeroPresenceSummaryView[]>(() => this.presenceMap()?.heroes ?? []);
+  readonly selectedHeroActorId = signal<string | null>(null);
+  readonly selectedHeroPath = signal<HeroicPathResponseView | null>(null);
+  readonly selectedHeroAchievements = signal<HeroAchievementsResponseView | null>(null);
+  readonly isHeroPathLoading = signal<boolean>(false);
+  readonly isHeroActionBusy = signal<boolean>(false);
+
+  readonly selectedHeroSummary = computed<SpaceHeroPresenceSummaryView | null>(() => {
+    const id = this.selectedHeroActorId();
+    if (!id) return null;
+    return this.presenceHeroes().find((h) => h.actorId.toLowerCase() === id.toLowerCase()) ?? null;
+  });
 
   readonly selectedKind = signal<'station' | 'waypoint' | null>(null);
   readonly selectedId = signal<string | null>(null);
@@ -76,6 +102,108 @@ export class IdeaMapStore {
       this.isOffline.set(true);
     } finally {
       this.isLoading.set(false);
+    }
+    void this.loadPresenceMap();
+  }
+
+  async loadPresenceMap(query?: { zoneId?: string; towerElement?: string; epochId?: string }): Promise<void> {
+    try {
+      const qs = new URLSearchParams();
+      if (query?.zoneId) qs.set('zoneId', query.zoneId);
+      if (query?.towerElement) qs.set('towerElement', query.towerElement);
+      if (query?.epochId) qs.set('epochId', query.epochId);
+      const suffix = qs.toString() ? `?${qs.toString()}` : '';
+      const map = await firstValueFrom(
+        this.http.get<SpacePresenceMapResponseView>(`${this.spaceApiBase}/heroes/presence${suffix}`),
+      );
+      this.presenceMap.set(map);
+    } catch {
+      // Keep last known presence map if offline
+    }
+  }
+
+  async selectHero(actorId: string | null): Promise<void> {
+    if (!actorId) {
+      this.selectedHeroActorId.set(null);
+      this.selectedHeroPath.set(null);
+      this.selectedHeroAchievements.set(null);
+      return;
+    }
+    const clean = actorId.trim();
+    this.closeInspector();
+    this.selectedHeroActorId.set(clean);
+    this.isHeroPathLoading.set(true);
+    try {
+      const [path, achievements] = await Promise.all([
+        firstValueFrom(
+          this.http.get<HeroicPathResponseView>(
+            `${this.spaceApiBase}/heroes/${encodeURIComponent(clean)}/path`,
+          ),
+        ),
+        firstValueFrom(
+          this.http.get<HeroAchievementsResponseView>(
+            `${this.spaceApiBase}/heroes/${encodeURIComponent(clean)}/achievements`,
+          ),
+        ),
+      ]);
+      if (this.selectedHeroActorId() === clean) {
+        this.selectedHeroPath.set(path);
+        this.selectedHeroAchievements.set(achievements);
+      }
+    } catch {
+      // ignore offline
+    } finally {
+      if (this.selectedHeroActorId() === clean) {
+        this.isHeroPathLoading.set(false);
+      }
+    }
+  }
+
+  async upsertHeroZone(actorId: string, payload: UpsertHeroZonePayload): Promise<void> {
+    this.isHeroActionBusy.set(true);
+    try {
+      await firstValueFrom(
+        this.http.post<HeroZonePresenceView[]>(
+          `${this.spaceApiBase}/heroes/${encodeURIComponent(actorId)}/zones`,
+          payload,
+        ),
+      );
+      await Promise.all([this.loadPresenceMap(), this.selectHero(actorId)]);
+    } finally {
+      this.isHeroActionBusy.set(false);
+    }
+  }
+
+  async leaveHeroZone(actorId: string, zoneId: string): Promise<void> {
+    this.isHeroActionBusy.set(true);
+    try {
+      await firstValueFrom(
+        this.http.delete<HeroZonePresenceView[]>(
+          `${this.spaceApiBase}/heroes/${encodeURIComponent(actorId)}/zones/${encodeURIComponent(zoneId)}`,
+        ),
+      );
+      await Promise.all([this.loadPresenceMap(), this.selectHero(actorId)]);
+    } finally {
+      this.isHeroActionBusy.set(false);
+    }
+  }
+
+  async grantHeroAchievement(payload: GrantAchievementPayload): Promise<AchievementGrantView | null> {
+    this.isHeroActionBusy.set(true);
+    try {
+      const grant = await firstValueFrom(
+        this.http.post<AchievementGrantView>(`${this.spaceApiBase}/achievements/grant`, payload),
+      );
+      await this.loadPresenceMap();
+      const activeId = this.selectedHeroActorId();
+      if (activeId) {
+        await this.selectHero(activeId);
+      }
+      return grant;
+    } catch {
+      return null;
+    } finally {
+      this.isHeroActionBusy.set(false);
     }
   }
 

@@ -1,0 +1,288 @@
+<aside
+  class="absolute top-16 right-3 bottom-3 w-[380px] max-w-[92vw] z-30 rounded-3xl bg-slate-950/95 backdrop-blur-md border border-emerald-400/35 shadow-2xl flex flex-col overflow-hidden text-slate-100"
+>
+  <!-- Header -->
+  <div class="px-4 py-3.5 bg-slate-900/90 border-b border-slate-800 flex items-start justify-between gap-2">
+    <div class="min-w-0">
+      <div class="flex items-center gap-1.5 flex-wrap">
+        <span class="px-2 py-0.5 rounded-full bg-emerald-400/20 text-emerald-300 border border-emerald-400/40 text-[10px] font-bold">
+          Lv.{{ progression().level }}
+        </span>
+        <span class="font-mono text-[10px] text-slate-400 truncate">{{ actorId() }}</span>
+      </div>
+      <h3 class="text-sm font-bold text-white truncate mt-1">🧭 {{ displayName() }}</h3>
+      <div class="mt-1.5 flex items-center gap-2 text-[10px] text-slate-300 font-mono">
+        <span>{{ progression().totalXp }} XP</span>
+        <div class="flex-1 h-1.5 rounded-full bg-slate-800 overflow-hidden">
+          <div
+            class="h-full rounded-full bg-gradient-to-r from-emerald-400 via-cyan-400 to-amber-300"
+            [style.width.%]="progression().progressPct"
+          ></div>
+        </div>
+        <span>{{ progression().progressPct }}%</span>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-1 shrink-0">
+      <button
+        type="button"
+        (click)="switchToHeroicMap.emit()"
+        class="px-2 py-1 rounded-xl bg-amber-400/20 hover:bg-amber-400/30 border border-amber-400/40 text-amber-200 text-[10px] font-semibold cursor-pointer"
+        title="Переключить карту в режим Героического пути"
+      >
+        🧭 Путь
+      </button>
+      <button
+        type="button"
+        (click)="closed.emit()"
+        class="px-2 py-1 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 hover:text-white text-[10px] cursor-pointer"
+        title="Вернуться к общей карте"
+      >
+        ✕
+      </button>
+    </div>
+  </div>
+
+  <!-- Tabs -->
+  <div class="px-3 py-2 bg-slate-900/60 border-b border-slate-800 flex items-center gap-1">
+    <button
+      type="button"
+      (click)="activeTab.set('zones')"
+      [class]="activeTab() === 'zones' ? 'bg-emerald-400/20 text-emerald-200 border-emerald-400/45 font-semibold' : 'text-slate-400 border-transparent hover:text-slate-200'"
+      class="flex-1 px-2 py-1 rounded-xl border text-[11px] cursor-pointer transition"
+    >
+      📍 Зоны ({{ activeZones().length }})
+    </button>
+    <button
+      type="button"
+      (click)="activeTab.set('path')"
+      [class]="activeTab() === 'path' ? 'bg-amber-400/20 text-amber-200 border-amber-400/45 font-semibold' : 'text-slate-400 border-transparent hover:text-slate-200'"
+      class="flex-1 px-2 py-1 rounded-xl border text-[11px] cursor-pointer transition"
+    >
+      🧭 Путь ({{ points().length }})
+    </button>
+    <button
+      type="button"
+      (click)="activeTab.set('achievements')"
+      [class]="activeTab() === 'achievements' ? 'bg-fuchsia-400/20 text-fuchsia-200 border-fuchsia-400/45 font-semibold' : 'text-slate-400 border-transparent hover:text-slate-200'"
+      class="flex-1 px-2 py-1 rounded-xl border text-[11px] cursor-pointer transition"
+    >
+      🏆 Ачивки ({{ grants().length }})
+    </button>
+  </div>
+
+  <!-- Body -->
+  <div class="p-3.5 overflow-y-auto flex-1 space-y-3">
+    @if (loading()) {
+      <div class="text-xs text-slate-400 text-center py-6">Загрузка данных героя из Lemon Space...</div>
+    } @else {
+      <!-- TAB: ZONES (Actual Location) -->
+      @if (activeTab() === 'zones') {
+        <div class="space-y-2.5">
+          @for (z of activeZones(); track z.zoneId) {
+            <div class="p-3 rounded-2xl bg-slate-900/85 border border-slate-800 space-y-1.5">
+              <div class="flex items-start justify-between gap-2">
+                <div class="flex items-center gap-2 min-w-0">
+                  <span class="text-lg leading-none">{{ z.emoji }}</span>
+                  <div class="min-w-0">
+                    <div class="text-xs font-bold text-white truncate">{{ z.title }}</div>
+                    @if (z.role) {
+                      <div class="text-[10px] text-emerald-300 truncate">{{ z.role }}</div>
+                    }
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  (click)="removeZone.emit(z.zoneId)"
+                  [disabled]="busy()"
+                  class="px-2 py-0.5 rounded-lg bg-slate-800 hover:bg-rose-500/25 border border-slate-700 hover:border-rose-400/40 text-[10px] text-slate-400 hover:text-rose-200 cursor-pointer shrink-0"
+                  title="Снять присутствие из этой зоны"
+                >
+                  Выйти
+                </button>
+              </div>
+
+              @if (z.currentWorkSummary) {
+                <p class="text-[11px] text-slate-300 leading-snug">{{ z.currentWorkSummary }}</p>
+              }
+
+              <div class="flex items-center justify-between text-[10px] font-mono text-slate-400">
+                <span>⚡ {{ z.workPoints }} PP{{ z.targetPoints ? ' / ' + z.targetPoints : '' }}</span>
+                <span>({{ z.x }}, {{ z.y }}) · дн: {{ z.activeDaysCount }}</span>
+              </div>
+
+              <div class="w-full h-1 rounded-full bg-slate-800 overflow-hidden">
+                <div
+                  class="h-full rounded-full bg-emerald-400/85"
+                  [style.width.%]="zoneProgressPct(z.workPoints, z.targetPoints)"
+                ></div>
+              </div>
+            </div>
+          } @empty {
+            <div class="p-3 rounded-2xl bg-slate-900/60 border border-slate-800 text-xs text-slate-400">
+              Персонаж пока не закреплён ни за одной активной зоной.
+            </div>
+          }
+        </div>
+
+        <!-- Assign / move to zone -->
+        <div class="p-3 rounded-2xl bg-slate-900/70 border border-slate-800 space-y-2">
+          <div class="text-[11px] font-semibold text-emerald-300">+ Закрепить на зоне / станции</div>
+          <select
+            [ngModel]="selectedStationId() || (stations().length ? stations()[0].id : '')"
+            (ngModelChange)="selectedStationId.set($event)"
+            class="w-full px-2.5 py-1.5 rounded-xl bg-slate-950 border border-slate-700 text-xs text-slate-100"
+          >
+            @for (st of stations(); track st.id) {
+              <option [value]="st.id">{{ st.emoji }} {{ st.title }}</option>
+            }
+          </select>
+          <input
+            type="text"
+            [ngModel]="zoneRole()"
+            (ngModelChange)="zoneRole.set($event)"
+            placeholder="Роль в зоне (например, Lead Engineer)"
+            class="w-full px-2.5 py-1.5 rounded-xl bg-slate-950 border border-slate-700 text-xs text-slate-100"
+          />
+          <input
+            type="text"
+            [ngModel]="zoneSummary()"
+            (ngModelChange)="zoneSummary.set($event)"
+            placeholder="Чем сейчас занимается..."
+            class="w-full px-2.5 py-1.5 rounded-xl bg-slate-950 border border-slate-700 text-xs text-slate-100"
+          />
+          <button
+            type="button"
+            (click)="submitAssignZone()"
+            [disabled]="busy()"
+            class="w-full py-1.5 rounded-xl bg-emerald-400 hover:bg-emerald-300 text-slate-950 text-xs font-bold cursor-pointer transition"
+          >
+            Отметить нахождение в зоне
+          </button>
+        </div>
+      }
+
+      <!-- TAB: HEROIC PATH POINTS -->
+      @if (activeTab() === 'path') {
+        <div class="space-y-2">
+          @for (pt of points(); track pt.id) {
+            <button
+              type="button"
+              (click)="selectWaypoint.emit(pt.id)"
+              class="w-full text-left p-3 rounded-2xl bg-slate-900/85 hover:bg-slate-800/90 border border-slate-800 hover:border-amber-400/45 transition cursor-pointer space-y-1.5"
+            >
+              <div class="flex items-start justify-between gap-2">
+                <div class="flex items-center gap-2 min-w-0">
+                  <span class="text-base leading-none">{{ pt.emoji }}</span>
+                  <span class="text-xs font-bold text-white truncate">{{ pt.title }}</span>
+                </div>
+                <span class="px-1.5 py-0.5 rounded-lg bg-amber-400/20 text-amber-200 font-mono text-[10px] shrink-0">
+                  +{{ pt.heroWorkPoints }} PP
+                </span>
+              </div>
+              <p class="text-[11px] text-slate-400 line-clamp-2">{{ pt.subtitle }}</p>
+              <div class="flex items-center justify-between text-[10px] font-mono text-slate-400">
+                <span>{{ stageInfo(pt.stage).icon }} {{ stageInfo(pt.stage).label }} · {{ pt.heroRole }}</span>
+                @if (pt.coActorIds.length > 0) {
+                  <span>👥 +{{ pt.coActorIds.length }}</span>
+                }
+              </div>
+            </button>
+          } @empty {
+            <div class="p-3 rounded-2xl bg-slate-900/60 border border-slate-800 text-xs text-slate-400">
+              Точек Героического пути для этого персонажа пока нет.
+            </div>
+          }
+        </div>
+      }
+
+      <!-- TAB: ACHIEVEMENTS -->
+      @if (activeTab() === 'achievements') {
+        <div class="space-y-2">
+          @for (g of grants(); track g.id) {
+            <div class="p-3 rounded-2xl bg-slate-900/85 border border-slate-800 space-y-1">
+              <div class="flex items-start justify-between gap-2">
+                <div class="flex items-center gap-2 min-w-0">
+                  <span class="text-lg leading-none">{{ g.icon }}</span>
+                  <div class="text-xs font-bold text-white truncate">{{ g.title }}</div>
+                </div>
+                <span
+                  class="px-1.5 py-0.5 rounded-lg border font-mono text-[10px] shrink-0"
+                  [class]="rarityBadgeClass(g.rarity)"
+                >
+                  +{{ g.points }} · {{ g.rarity }}
+                </span>
+              </div>
+              <p class="text-[11px] text-slate-300 leading-snug">{{ g.reason || g.description }}</p>
+              <div class="flex items-center justify-between text-[10px] text-slate-400 font-mono">
+                <span>{{ g.issuer }}</span>
+                @if (g.recipientActorIds.length > 1) {
+                  <span>👥 Групповая ({{ g.recipientActorIds.length }})</span>
+                }
+              </div>
+            </div>
+          } @empty {
+            <div class="p-3 rounded-2xl bg-slate-900/60 border border-slate-800 text-xs text-slate-400">
+              Достижений пока нет.
+            </div>
+          }
+        </div>
+
+        <!-- Quick Grant Achievement -->
+        <div class="p-3 rounded-2xl bg-slate-900/70 border border-slate-800 space-y-2">
+          <div class="text-[11px] font-semibold text-fuchsia-300">🏆 Выдать достижение герою</div>
+          <div class="grid grid-cols-4 gap-1.5">
+            <input
+              type="text"
+              [ngModel]="achIcon()"
+              (ngModelChange)="achIcon.set($event)"
+              placeholder="🏆"
+              class="px-2 py-1.5 rounded-xl bg-slate-950 border border-slate-700 text-xs text-center text-slate-100"
+            />
+            <input
+              type="text"
+              [ngModel]="achTitle()"
+              (ngModelChange)="achTitle.set($event)"
+              placeholder="Название (напр. Легендарный путь)"
+              class="col-span-3 px-2.5 py-1.5 rounded-xl bg-slate-950 border border-slate-700 text-xs text-slate-100"
+            />
+          </div>
+          <div class="grid grid-cols-2 gap-1.5">
+            <select
+              [ngModel]="achRarity()"
+              (ngModelChange)="achRarity.set($event)"
+              class="px-2.5 py-1.5 rounded-xl bg-slate-950 border border-slate-700 text-xs text-slate-100"
+            >
+              <option value="COMMON">COMMON</option>
+              <option value="RARE">RARE</option>
+              <option value="EPIC">EPIC</option>
+              <option value="LEGENDARY">LEGENDARY</option>
+            </select>
+            <input
+              type="number"
+              [ngModel]="achPoints()"
+              (ngModelChange)="achPoints.set($event)"
+              placeholder="XP очки"
+              class="px-2.5 py-1.5 rounded-xl bg-slate-950 border border-slate-700 text-xs text-slate-100"
+            />
+          </div>
+          <input
+            type="text"
+            [ngModel]="achReason()"
+            (ngModelChange)="achReason.set($event)"
+            placeholder="За что выдаётся..."
+            class="w-full px-2.5 py-1.5 rounded-xl bg-slate-950 border border-slate-700 text-xs text-slate-100"
+          />
+          <button
+            type="button"
+            (click)="submitGrantAchievement()"
+            [disabled]="busy() || !achTitle().trim()"
+            class="w-full py-1.5 rounded-xl bg-fuchsia-400 hover:bg-fuchsia-300 disabled:opacity-45 text-slate-950 text-xs font-bold cursor-pointer transition"
+          >
+            Выдать достижение
+          </button>
+        </div>
+      }
+    }
+  </div>
+</aside>
