@@ -1,4 +1,4 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Inject, Injectable, Logger } from '@nestjs/common';
 import { DomainEvent } from '../domain/events';
 import { extractTopics, normalizeTopic } from '../domain/topics';
 import {
@@ -118,7 +118,7 @@ export class EpochRepository {
   private writeChain: Promise<void> = Promise.resolve();
   private lastError?: string;
 
-  constructor(private readonly db: DatabaseService) {}
+  constructor(@Inject(DatabaseService) private readonly db: DatabaseService) {}
 
   get isReady(): boolean {
     return this.db.isConnected && this.db.isSchemaReady;

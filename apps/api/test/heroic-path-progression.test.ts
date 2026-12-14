@@ -215,4 +215,235 @@ describe('Extracted Core API: Heroic Path, Multi-Zone Presence, Achievements & X
     expect(achRes.body.byRarity.EPIC).toBeGreaterThanOrEqual(1);
     expect(achRes.body.grants.some((g: any) => g.recipientActorIds.length > 1)).toBe(true);
   });
+
+  it('serves global Space Presence Map with all heroes, stations, waypoints and supports zone/tower filters', async () => {
+    const allRes = await request(app.getHttpServer())
+      .get('/api/space/heroes/presence')
+      .expect(200);
+
+    expect(allRes.body.heroes.length).toBeGreaterThanOrEqual(3);
+    expect(allRes.body.stations.length).toBeGreaterThanOrEqual(1);
+    expect(allRes.body.waypoints.length).toBeGreaterThanOrEqual(1);
+    expect(allRes.body.summary.totalHeroes).toBe(allRes.body.heroes.length);
+
+    const coder = allRes.body.heroes.find((h: any) => h.actorId === 'actor-lemon-coder');
+    expect(coder).toBeDefined();
+    expect(coder.activeZones.length).toBeGreaterThanOrEqual(2);
+    expect(coder.primaryZone).toBeTruthy();
+    expect(coder.achievementsCount).toBeGreaterThanOrEqual(2);
+
+    const fireRes = await request(app.getHttpServer())
+      .get('/api/space/heroes/presence?towerElement=FIRE')
+      .expect(200);
+    expect(fireRes.body.filters.towerElement).toBe('FIRE');
+    expect(fireRes.body.heroes.some((h: any) => h.actorId === 'actor-lemon-coder')).toBe(true);
+
+    const zoneRes = await request(app.getHttpServer())
+      .get('/api/space/heroes/presence?zoneId=station-genesis')
+      .expect(200);
+    expect(zoneRes.body.filters.zoneId).toBe('station-genesis');
+    expect(zoneRes.body.heroes.some((h: any) => h.actorId === 'actor-lemon-coder')).toBe(true);
+    expect(zoneRes.body.zones.some((z: any) => z.zoneId === 'station-genesis')).toBe(true);
+
+    const singleZones = await request(app.getHttpServer())
+      .get('/api/space/heroes/actor-lemon-coder/zones')
+      .expect(200);
+    expect(singleZones.body.length).toBeGreaterThanOrEqual(2);
+  });
+
+  it('auto-issues idempotent PathReward and HERO_LEVELED_UP on inbound lemon-economy AP REWARD events (HPB-1)', async () => {
+    const heroicPath = app.get(HeroicPathService);
+    const heroId = 'actor-auto-eco-qa';
+
+    // Non-character MINT (e.g. acc:emitter) must be ignored
+    const emitterRes = heroicPath.handleExternalBusEvent({
+      sourceApp: 'lemon-economy',
+      projectSlug: 'lemon-space',
+      domain: 'economy',
+      event: 'transaction_posted',
+      payload: {
+        tx: {
+          id: 'tx-mint-emitter-1',
+          kind: 'MINT',
+          currency: 'AP',
+          amount: 1500,
+          entries: [{ accountId: 'acc:emitter', ownerId: 'genesis-emitter', delta: 1500 }],
+        },
+      },
+    });
+    expect(emitterRes).toHaveLength(0);
+
+    // Task #1 payout: 700 AP -> 70 PP (Lv.1, 70/100)
+    const r1 = heroicPath.handleExternalBusEvent({
+      sourceApp: 'lemon-economy',
+      projectSlug: 'lemon-space',
+      domain: 'economy',
+      event: 'transaction_posted',
+      payload: {
+        tx: {
+          id: 'tx-eco-auto-1',
+          kind: 'REWARD',
+          currency: 'AP',
+          amount: 700,
+          towerElement: 'FIRE',
+          taskId: 'bounty-auto-1',
+          reason: 'Авто-награда #1',
+          entries: [
+            { accountId: 'acc:emitter', ownerId: 'genesis-emitter', delta: -700, role: 'SOURCE' },
+            { accountId: `acc:char:${heroId}`, ownerId: heroId, delta: 700, role: 'PERFORMER' },
+          ],
+        },
+      },
+    });
+    expect(r1).toHaveLength(1);
+    expect(r1[0].perActorPP[heroId]).toBe(70);
+
+    // Duplicate delivery of the exact same transaction must be idempotent
+    const r1Dup = heroicPath.handleExternalBusEvent({
+      sourceApp: 'lemon-economy',
+      projectSlug: 'lemon-space',
+      domain: 'economy',
+      event: 'transaction_posted',
+      payload: {
+        tx: {
+          id: 'tx-eco-auto-1',
+          kind: 'REWARD',
+          currency: 'AP',
+          amount: 700,
+          towerElement: 'FIRE',
+          entries: [{ accountId: `acc:char:${heroId}`, ownerId: heroId, delta: 700, role: 'PERFORMER' }],
+        },
+      },
+    });
+    expect(r1Dup[0].id).toBe(r1[0].id);
+
+    const p1 = await request(app.getHttpServer()).get(`/api/space/heroes/${heroId}/progression`).expect(200);
+    expect(p1.body.overall.level).toBe(1);
+    expect(p1.body.overall.totalXp).toBe(70);
+
+    // Task #2 payout: 400 AP -> 40 PP => 110 XP total -> Lv.2!
+    const r2 = heroicPath.handleExternalBusEvent({
+      sourceApp: 'lemon-economy',
+      projectSlug: 'lemon-space',
+      domain: 'economy',
+      event: 'transaction_posted',
+      payload: {
+        tx: {
+          id: 'tx-eco-auto-2',
+          kind: 'REWARD',
+          currency: 'AP',
+          amount: 400,
+          towerElement: 'EARTH',
+          taskId: 'bounty-auto-2',
+          reason: 'Авто-награда #2',
+          entries: [
+            { accountId: 'acc:emitter', ownerId: 'genesis-emitter', delta: -400, role: 'SOURCE' },
+            { accountId: `acc:char:${heroId}`, ownerId: heroId, delta: 400, role: 'PERFORMER' },
+          ],
+        },
+      },
+    });
+    expect(r2).toHaveLength(1);
+
+    const p2 = await request(app.getHttpServer()).get(`/api/space/heroes/${heroId}/progression`).expect(200);
+    expect(p2.body.overall.level).toBe(2);
+    expect(p2.body.overall.totalXp).toBe(110);
+    expect(p2.body.byTower.FIRE.totalXp).toBe(70);
+    expect(p2.body.byTower.EARTH.totalXp).toBe(40);
+    expect(leveledUpEvents.some((ev) => ev.data?.actorId === heroId && ev.data?.newLevel === 2)).toBe(true);
+
+    // Batch levels endpoint (HPB-5) includes heroId at Lv.2
+    const levelsRes = await request(app.getHttpServer()).get('/api/space/heroes/levels').expect(200);
+    expect(levelsRes.body[heroId]?.level).toBe(2);
+    expect(levelsRes.body[heroId]?.totalXp).toBe(110);
+  });
+
+  it('does not emit duplicate HERO_LEVELED_UP when PathReward includes inline grantAchievement (HPB-6)', async () => {
+    const heroId = 'actor-no-dup-lvlup';
+    const beforeCount = leveledUpEvents.filter((ev) => ev.data?.actorId === heroId).length;
+    expect(beforeCount).toBe(0);
+
+    // Achievement grants 120 XP (Lv.1 -> Lv.2), PathReward adds 50 PP (total 170 XP, still Lv.2 since Lv.3 needs 250)
+    await request(app.getHttpServer())
+      .post('/api/space/rewards')
+      .send({
+        sourceRef: 'test:no-dup-lvlup:1',
+        title: 'Награда с inline достижением без дубля уровня',
+        recipientActorIds: [heroId],
+        apReward: 500, // 50 PP
+        grantAchievement: {
+          code: 'no-dup-ach',
+          title: 'Первый рывок',
+          description: 'Переводит героя на Lv.2 сам по себе',
+          icon: '🏅',
+          rarity: 'RARE',
+          points: 120,
+        },
+      })
+      .expect(201);
+
+    const eventsForHero = leveledUpEvents.filter((ev) => ev.data?.actorId === heroId);
+    expect(eventsForHero).toHaveLength(1);
+    expect(eventsForHero[0].data.prevLevel).toBe(1);
+    expect(eventsForHero[0].data.newLevel).toBe(2);
+  });
+
+  it('supports Soft-Archive (HERO_RETIRED: vacates zones, preserves XP), Restore, and Purge (voids test XP) (HPB-14)', async () => {
+    const retiredHero = 'actor-retire-qa';
+    const purgedHero = 'actor-purge-qa';
+
+    // Put both heroes in a zone and award 120 XP (Lv.2)
+    for (const id of [retiredHero, purgedHero]) {
+      await request(app.getHttpServer())
+        .post(`/api/space/heroes/${id}/zones`)
+        .send({ zoneId: 'station-earth', zoneKind: 'TOWER', title: 'Earth', towerElement: 'EARTH' })
+        .expect(201);
+      await request(app.getHttpServer())
+        .post('/api/space/rewards')
+        .send({
+          sourceRef: `test:lifecycle:${id}`,
+          title: 'Жизненный цикл героя',
+          zoneId: 'station-earth',
+          towerElement: 'EARTH',
+          recipientActorIds: [id],
+          apReward: 1200,
+        })
+        .expect(201);
+    }
+
+    // Retire hero -> zones vacated, excluded from active presence, XP & level preserved!
+    const retRes = await request(app.getHttpServer())
+      .post(`/api/space/heroes/${retiredHero}/retire`)
+      .send({ reason: 'Зал Памяти QA' })
+      .expect(201);
+    expect(retRes.body.status).toBe('ARCHIVED');
+    expect(retRes.body.activeZonesCount).toBe(0);
+    expect(retRes.body.progression.level).toBe(2);
+    expect(retRes.body.progression.totalXp).toBe(120);
+
+    const presAfterRetire = await request(app.getHttpServer()).get('/api/space/heroes/presence').expect(200);
+    expect(presAfterRetire.body.heroes.some((h: any) => h.actorId === retiredHero)).toBe(false);
+
+    const levelsAfterRetire = await request(app.getHttpServer()).get('/api/space/heroes/levels').expect(200);
+    expect(levelsAfterRetire.body[retiredHero]?.level).toBe(2);
+
+    // Restore retired hero
+    const restRes = await request(app.getHttpServer())
+      .post(`/api/space/heroes/${retiredHero}/restore`)
+      .expect(201);
+    expect(restRes.body.status).toBe('ACTIVE');
+    expect(restRes.body.progression.totalXp).toBe(120);
+
+    // Purge test hero -> zones vacated, excluded from levels & presence, XP voided to 0
+    const purgeRes = await request(app.getHttpServer())
+      .post(`/api/space/heroes/${purgedHero}/purge`)
+      .send({ reason: 'Очистка тестового героя' })
+      .expect(201);
+    expect(purgeRes.body.status).toBe('PURGED');
+    expect(purgeRes.body.progression.totalXp).toBe(0);
+    expect(purgeRes.body.progression.level).toBe(1);
+
+    const levelsAfterPurge = await request(app.getHttpServer()).get('/api/space/heroes/levels').expect(200);
+    expect(levelsAfterPurge.body[purgedHero]).toBeUndefined();
+  });
 });

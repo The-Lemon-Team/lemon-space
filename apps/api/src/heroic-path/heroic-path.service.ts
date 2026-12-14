@@ -18,6 +18,11 @@ import type {
   HeroicPathResponseDto,
   IssuePathRewardInput,
   PathRewardDto,
+  SpaceHeroPresenceSummaryDto,
+  SpaceMapStationSummaryDto,
+  SpaceMapWaypointSummaryDto,
+  SpacePresenceMapResponseDto,
+  SpaceZoneOccupancyDto,
   UpsertHeroZoneInput,
   XpLedgerEntryDto,
 } from '@lemon/space-sdk';
@@ -172,6 +177,45 @@ export class HeroicPathService {
   }
 
   /**
+   * Опциональная строгая верификация `economyTxRefs` в Lemon Economy перед начислением PathReward (HPB-9).
+   */
+  async verifyEconomyTxRefs(
+    txRefs: Array<{ actorId: string; txId: string; currency?: string; amount?: number }>,
+  ): Promise<void> {
+    if (!txRefs || txRefs.length === 0) {
+      throw new DomainError('VALIDATION', 'verifyEconomyTx=true требует непустой economyTxRefs');
+    }
+    const baseUrl = (process.env.LEMON_ECONOMY_API_URL || 'http://127.0.0.1:3020/api').replace(/\/+$/, '');
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 3000);
+    let txs: Array<{ id: string; currency?: string; amount?: number }> = [];
+    try {
+      const res = await fetch(`${baseUrl}/economy/transactions?limit=250`, { signal: ctrl.signal });
+      if (!res.ok) {
+        throw new DomainError('VALIDATION', `Не удалось проверить economyTxRefs: HTTP ${res.status}`);
+      }
+      const raw = (await res.json()) as any;
+      txs = Array.isArray(raw) ? raw : Array.isArray(raw?.items) ? raw.items : [];
+    } catch (err) {
+      if (err instanceof DomainError) throw err;
+      throw new DomainError(
+        'VALIDATION',
+        `Lemon Economy недоступен для проверки economyTxRefs: ${err instanceof Error ? err.message : String(err)}`,
+      );
+    } finally {
+      clearTimeout(timer);
+    }
+
+    const byId = new Map(txs.map((t) => [String(t.id), t]));
+    for (const ref of txRefs) {
+      const id = String(ref.txId ?? '').trim();
+      if (!id || !byId.has(id)) {
+        throw new DomainError('VALIDATION', `Транзакция Economy '${id}' не найдена в реестре выплат`);
+      }
+    }
+  }
+
+  /**
    * Начисление PathReward за выполненную работу на точке пути:
    * - Считает гибридный PP (Base AP + Deliverables с капом × CraftBonus × RoleMultiplier)
    * - Привязывает economyTxRefs, skillIds, portfolioItemIds
@@ -213,7 +257,6 @@ export class HeroicPathService {
 
     const recipientRoles: Record<string, HeroContributionRole> = {};
     const perActorPP: Record<string, number> = {};
-    const prevLevels = new Map<string, number>();
 
     for (const actorId of recipients) {
       const role: HeroContributionRole =
@@ -223,7 +266,6 @@ export class HeroicPathService {
       recipientRoles[actorId] = role;
       const roleMult = HERO_ROLE_XP_MULTIPLIER[role];
       perActorPP[actorId] = Math.max(0, Math.round(baseBreakdown.totalPP * roleMult));
-      prevLevels.set(actorId, computeLevelFromXp(this.world.totalXpOfActor(actorId)).level);
     }
 
     const deliverableSkills = baseBreakdown.baseFromContent.flatMap((d) => d.skillIds);
@@ -296,6 +338,13 @@ export class HeroicPathService {
       }
     }
 
+    // Snapshot levels AFTER any inline achievement grant (which already emitted HERO_LEVELED_UP if crossed)
+    // so PATH_REWARD_ISSUED never emits duplicate or overlapping level-up events (HPB-6).
+    const prevLevels = new Map<string, number>();
+    for (const actorId of recipients) {
+      prevLevels.set(actorId, computeLevelFromXp(this.world.totalXpOfActor(actorId)).level);
+    }
+
     this.kernel.commit('PATH_REWARD_ISSUED', { reward });
 
     for (const actorId of recipients) {
@@ -318,6 +367,168 @@ export class HeroicPathService {
     return { reward: this.toRewardDto(reward), grants: createdGrants };
   }
 
+  retireHero(actorId: string, reason?: string | null) {
+    const cleanActorId = actorId.trim();
+    if (!cleanActorId) throw new DomainError('VALIDATION', 'actorId обязателен');
+    this.kernel.commit('HERO_RETIRED', { actorId: cleanActorId, reason: reason?.trim() || null });
+    return {
+      actorId: cleanActorId,
+      status: 'ARCHIVED' as const,
+      progression: computeLevelFromXp(this.world.totalXpOfActor(cleanActorId)),
+      activeZonesCount: this.listHeroZones(cleanActorId).length,
+    };
+  }
+
+  restoreHero(actorId: string) {
+    const cleanActorId = actorId.trim();
+    if (!cleanActorId) throw new DomainError('VALIDATION', 'actorId обязателен');
+    this.kernel.commit('HERO_RESTORED', { actorId: cleanActorId });
+    return {
+      actorId: cleanActorId,
+      status: 'ACTIVE' as const,
+      progression: computeLevelFromXp(this.world.totalXpOfActor(cleanActorId)),
+    };
+  }
+
+  purgeHero(actorId: string, reason?: string | null) {
+    const cleanActorId = actorId.trim();
+    if (!cleanActorId) throw new DomainError('VALIDATION', 'actorId обязателен');
+    this.kernel.commit('HERO_PURGED', { actorId: cleanActorId, reason: reason?.trim() || null });
+    return {
+      actorId: cleanActorId,
+      status: 'PURGED' as const,
+      progression: computeLevelFromXp(this.world.totalXpOfActor(cleanActorId)),
+      activeZonesCount: this.listHeroZones(cleanActorId).length,
+    };
+  }
+
+  /**
+   * Автоматическая проекция входящих NATS-событий:
+   * - `lemon-economy` (`economy.transaction_posted`) → идемпотентный `PathReward` (HPB-1)
+   * - `lemon-heroes` (`hero.archived` / `hero.restored` / `hero.deleted`) → `HERO_RETIRED` / `HERO_RESTORED` / `HERO_PURGED` (HPB-14)
+   */
+  handleExternalBusEvent(envelope: {
+    sourceApp?: string;
+    projectSlug?: string;
+    domain?: string;
+    event?: string;
+    payload?: Record<string, unknown>;
+  }): PathRewardDto[] {
+    const sourceApp = String(envelope.sourceApp ?? '').trim().toLowerCase();
+    const projectSlug = String(envelope.projectSlug ?? '').trim().toLowerCase();
+    const domain = String(envelope.domain ?? '').trim().toLowerCase();
+    const event = String(envelope.event ?? '').trim().toLowerCase();
+
+    if ((sourceApp === 'lemon-heroes' || projectSlug === 'lemon-heroes') && domain === 'hero') {
+      const payload = (envelope.payload ?? {}) as Record<string, any>;
+      const actorId = String(payload.heroId ?? payload.actorId ?? '').trim();
+      const reason = typeof payload.reason === 'string' ? payload.reason : null;
+      if (actorId) {
+        if (event === 'archived') {
+          this.retireHero(actorId, reason);
+        } else if (event === 'restored') {
+          this.restoreHero(actorId);
+        } else if (event === 'deleted') {
+          if (String(payload.mode ?? '').toUpperCase() === 'PURGE') {
+            this.purgeHero(actorId, reason);
+          } else {
+            this.retireHero(actorId, reason);
+          }
+        }
+      }
+      return [];
+    }
+
+    if (
+      (sourceApp !== 'lemon-economy' && projectSlug !== 'lemon-economy') ||
+      domain !== 'economy' ||
+      event !== 'transaction_posted'
+    ) {
+      return [];
+    }
+
+    const payload = (envelope.payload ?? {}) as Record<string, any>;
+    const tx = (payload.tx && typeof payload.tx === 'object' ? payload.tx : payload) as Record<string, any>;
+    const txId = String(tx.id ?? '').trim();
+    const kind = String(tx.kind ?? '').trim().toUpperCase();
+    const currency = String(tx.currency ?? '').trim().toUpperCase();
+
+    if (!txId || !['REWARD', 'SPLIT', 'MINT'].includes(kind) || currency !== 'AP') {
+      return [];
+    }
+
+    const extractActorId = (accountId?: unknown, ownerId?: unknown): string | null => {
+      const cleanOwner = String(ownerId ?? '').trim();
+      if (cleanOwner.startsWith('actor-')) return cleanOwner;
+      const cleanAcc = String(accountId ?? '').trim();
+      if (cleanAcc.startsWith('acc:char:')) {
+        const stripped = cleanAcc.slice('acc:char:'.length).trim();
+        return stripped || null;
+      }
+      return null;
+    };
+
+    const normalizeRole = (rawRole?: unknown): HeroContributionRole => {
+      const upper = String(rawRole ?? '').trim().toUpperCase();
+      if (upper in HERO_ROLE_XP_MULTIPLIER) {
+        return upper as HeroContributionRole;
+      }
+      return 'PERFORMER';
+    };
+
+    const credits: Array<{ actorId: string; amount: number; role: HeroContributionRole }> = [];
+    if (Array.isArray(tx.entries) && tx.entries.length > 0) {
+      for (const entry of tx.entries) {
+        const delta = Number(entry?.delta ?? 0);
+        if (!Number.isFinite(delta) || delta <= 0) continue;
+        const actorId = extractActorId(entry?.accountId, entry?.ownerId);
+        if (!actorId) continue;
+        credits.push({ actorId, amount: delta, role: normalizeRole(entry?.role) });
+      }
+    } else if (tx.toAccountId && Number(tx.amount) > 0) {
+      const actorId = extractActorId(tx.toAccountId, tx.ownerId);
+      if (actorId) {
+        credits.push({ actorId, amount: Number(tx.amount), role: 'PERFORMER' });
+      }
+    }
+
+    if (credits.length === 0) return [];
+
+    const taskId = typeof tx.taskId === 'string' && tx.taskId.trim() ? tx.taskId.trim() : null;
+    const towerElement = normalizeTowerElement(tx.towerElement ?? null);
+    const baseTitle =
+      (typeof tx.reason === 'string' && tx.reason.trim()) ||
+      (typeof tx.description === 'string' && tx.description.trim()) ||
+      (taskId ? `Награда за задачу ${taskId}` : `Выплата ${kind} (${txId})`);
+    const issuedBy = (typeof tx.issuer === 'string' && tx.issuer.trim()) || 'lemon-economy';
+
+    const issued: PathRewardDto[] = [];
+    for (const credit of credits) {
+      const { reward } = this.issuePathReward({
+        sourceRef: `eco:tx:${txId}:${credit.actorId}`,
+        title: baseTitle,
+        summary: `${baseTitle} · Авто-начисление из Lemon Economy (${credit.amount} AP, tx ${txId})`,
+        taskId,
+        towerElement: towerElement ?? undefined,
+        recipientActorIds: [credit.actorId],
+        recipientRoles: { [credit.actorId]: credit.role },
+        apReward: credit.amount,
+        economyTxRefs: [
+          {
+            actorId: credit.actorId,
+            txId,
+            currency: 'AP',
+            amount: credit.amount,
+          },
+        ],
+        issuedBy,
+      });
+      issued.push(reward);
+    }
+
+    return issued;
+  }
+
   listRewards(filter?: { actorId?: string; zoneId?: string; pointId?: string; epochId?: string; limit?: number }): PathRewardDto[] {
     const actorKey = filter?.actorId?.trim().toLowerCase() ?? null;
     const limit = Math.min(Math.max(filter?.limit ?? 100, 1), 500);
@@ -331,6 +542,31 @@ export class HeroicPathService {
       out.push(this.toRewardDto(r));
     }
     return out;
+  }
+
+  /**
+   * Batch snapshot of current HeroLevelState for every actor with progression in Lemon Space (HPB-5).
+   */
+  listHeroLevels(): Record<string, HeroLevelState> {
+    const actorIds = new Set<string>();
+    for (const r of this.world.pathRewards) {
+      for (const id of r.recipientActorIds) actorIds.add(id);
+    }
+    for (const g of this.world.achievementGrants) {
+      for (const id of g.recipientActorIds) actorIds.add(id);
+    }
+    for (const zoneMap of this.world.heroZones.values()) {
+      for (const z of zoneMap.values()) {
+        actorIds.add(z.actorId);
+      }
+    }
+
+    const levels: Record<string, HeroLevelState> = {};
+    for (const actorId of actorIds) {
+      if (this.world.isActorPurged(actorId)) continue;
+      levels[actorId] = computeLevelFromXp(this.world.totalXpOfActor(actorId));
+    }
+    return levels;
   }
 
   /**
@@ -640,6 +876,257 @@ export class HeroicPathService {
         achievementsCount: achievements.length,
         skillsUsedCount: progression.bySkill.length,
         epochIds: [...epochSet],
+      },
+    };
+  }
+
+  /**
+   * Общая карта присутствия героев в Lemon Space (1 запрос для всей карты и фильтров по зоне/башне/эпохе).
+   */
+  getSpacePresenceMap(query?: {
+    zoneId?: string;
+    towerElement?: string;
+    epochId?: string;
+  }): SpacePresenceMapResponseDto {
+    const filterZoneId = query?.zoneId?.trim() || null;
+    const filterTower = query?.towerElement ? normalizeTowerElement(query.towerElement) : null;
+    const filterEpochId = query?.epochId?.trim() || null;
+
+    const canonicalActors = new Map<string, string>();
+    const displayNameHints = new Map<string, string>();
+    const towerHints = new Map<string, TowerElement>();
+
+    const registerActor = (rawId?: string | null, displayName?: string | null, tower?: string | null) => {
+      const clean = rawId?.trim();
+      if (!clean) return;
+      const key = clean.toLowerCase();
+      if (this.world.isActorRetired(clean)) return;
+      if (!canonicalActors.has(key)) canonicalActors.set(key, clean);
+      if (displayName?.trim() && !displayNameHints.has(key)) {
+        displayNameHints.set(key, displayName.trim());
+      }
+      const normTower = normalizeTowerElement(tower ?? null);
+      if (normTower && !towerHints.has(key)) {
+        towerHints.set(key, normTower);
+      }
+    };
+
+    for (const zoneMap of this.world.heroZones.values()) {
+      for (const z of zoneMap.values()) {
+        registerActor(z.actorId, null, z.towerElement);
+      }
+    }
+    for (const st of this.world.stationNodes.values()) {
+      for (const r of st.residents) {
+        registerActor(r.actorId, r.name, r.towerElement ?? st.towerElement);
+      }
+    }
+    for (const r of this.world.pathRewards) {
+      for (const id of r.recipientActorIds) {
+        registerActor(id, null, r.towerElement);
+      }
+    }
+    for (const g of this.world.achievementGrants) {
+      for (const id of g.recipientActorIds) {
+        registerActor(id, g.recipientNames?.[id] ?? null, g.towerElement);
+      }
+    }
+    for (const wp of this.world.waypoints.values()) {
+      registerActor(wp.curatorActorId);
+      for (const id of wp.participantActorIds ?? []) registerActor(id);
+      for (const a of wp.approvals) registerActor(a.actorId, a.actorName);
+    }
+
+    const heroes: SpaceHeroPresenceSummaryDto[] = [];
+    const zoneOccupancy = new Map<string, SpaceZoneOccupancyDto>();
+
+    const touchZoneOccupancy = (z: {
+      zoneId: string;
+      zoneKind: HeroZonePresenceDto['zoneKind'];
+      title: string;
+      emoji: string;
+      towerElement: TowerElement | null;
+      x: number;
+      y: number;
+      actorId?: string;
+      workPoints?: number;
+    }) => {
+      let bucket = zoneOccupancy.get(z.zoneId);
+      if (!bucket) {
+        bucket = {
+          zoneId: z.zoneId,
+          zoneKind: z.zoneKind,
+          title: z.title,
+          emoji: z.emoji,
+          towerElement: normalizeTowerElement(z.towerElement),
+          x: z.x,
+          y: z.y,
+          actorIds: [],
+          heroesCount: 0,
+          totalWorkPoints: 0,
+        };
+        zoneOccupancy.set(z.zoneId, bucket);
+      }
+      if (z.actorId && !bucket.actorIds.includes(z.actorId)) {
+        bucket.actorIds.push(z.actorId);
+        bucket.heroesCount = bucket.actorIds.length;
+      }
+      if (z.workPoints) {
+        bucket.totalWorkPoints += z.workPoints;
+      }
+    };
+
+    for (const [key, actorId] of canonicalActors.entries()) {
+      const path = this.getHeroPath(actorId, { epochId: filterEpochId ?? undefined });
+      const activeZones = path.activeZones.filter((z) => {
+        if (filterZoneId && z.zoneId !== filterZoneId) return false;
+        if (filterTower && z.towerElement !== filterTower) return false;
+        return true;
+      });
+
+      const matchesFilter =
+        (!filterZoneId && !filterTower) ||
+        activeZones.length > 0 ||
+        (filterZoneId !== null && path.points.some((p) => p.zoneId === filterZoneId));
+
+      if (!matchesFilter) continue;
+
+      if (filterEpochId && path.rewards.length === 0 && path.achievements.length === 0 && activeZones.length === 0) {
+        continue;
+      }
+
+      const timestamps: number[] = [];
+      for (const z of activeZones) timestamps.push(Date.parse(z.lastActiveAt));
+      for (const r of path.rewards) timestamps.push(Date.parse(r.issuedAt));
+      for (const g of path.achievements) timestamps.push(Date.parse(g.issuedAt));
+      const validTs = timestamps.filter((t) => Number.isFinite(t));
+      const lastActiveAt = validTs.length > 0 ? new Date(Math.max(...validTs)).toISOString() : null;
+
+      for (const z of activeZones) {
+        touchZoneOccupancy({
+          zoneId: z.zoneId,
+          zoneKind: z.zoneKind,
+          title: z.title,
+          emoji: z.emoji,
+          towerElement: z.towerElement,
+          x: z.x,
+          y: z.y,
+          actorId,
+          workPoints: z.workPoints,
+        });
+      }
+
+      heroes.push({
+        actorId,
+        displayName: displayNameHints.get(key) ?? null,
+        handle: null,
+        avatarIcon: null,
+        avatarImageUrl: null,
+        towerElement: activeZones[0]?.towerElement ?? towerHints.get(key) ?? null,
+        activeZones,
+        primaryZone: activeZones[0] ?? null,
+        pointsCount: path.points.length,
+        completedPointsCount: path.summary.completedPointsCount,
+        rewardsCount: path.summary.rewardsCount,
+        achievementsCount: path.summary.achievementsCount,
+        progression: path.progression,
+        lastActiveAt,
+      });
+    }
+
+    heroes.sort((a, b) => {
+      const xpDiff = b.progression.totalXp - a.progression.totalXp;
+      if (xpDiff !== 0) return xpDiff;
+      const zDiff = b.activeZones.length - a.activeZones.length;
+      if (zDiff !== 0) return zDiff;
+      return a.actorId.localeCompare(b.actorId);
+    });
+
+    const stations: SpaceMapStationSummaryDto[] = [...this.world.stationNodes.values()]
+      .filter((st) => {
+        if (filterZoneId && st.id !== filterZoneId) return false;
+        if (filterTower && normalizeTowerElement(st.towerElement) !== filterTower) return false;
+        return true;
+      })
+      .map((st) => {
+        const occ = zoneOccupancy.get(st.id);
+        if (!occ) {
+          touchZoneOccupancy({
+            zoneId: st.id,
+            zoneKind: st.kind === 'project' ? 'PROJECT' : 'TOWER',
+            title: st.title,
+            emoji: st.emoji,
+            towerElement: normalizeTowerElement(st.towerElement),
+            x: st.x,
+            y: st.y,
+          });
+        }
+        const activeHeroIds = zoneOccupancy.get(st.id)?.actorIds ?? [];
+        return {
+          id: st.id,
+          kind: st.kind,
+          title: st.title,
+          subtitle: st.subtitle,
+          emoji: st.emoji,
+          accent: st.accent,
+          towerElement: normalizeTowerElement(st.towerElement),
+          x: st.x,
+          y: st.y,
+          progressPct: st.progressPct,
+          residentsCount: st.residents.length,
+          activeHeroesCount: activeHeroIds.length,
+          activeHeroIds: [...activeHeroIds],
+        };
+      });
+
+    const waypoints: SpaceMapWaypointSummaryDto[] = [...this.world.waypoints.values()]
+      .filter((wp) => {
+        if (filterZoneId && wp.zoneId !== filterZoneId && wp.originStationId !== filterZoneId) return false;
+        return true;
+      })
+      .map((wp) => ({
+        id: wp.id,
+        title: wp.title,
+        subtitle: wp.subtitle,
+        emoji: wp.emoji,
+        stage: wp.stage,
+        x: wp.x,
+        y: wp.y,
+        zoneId: wp.zoneId ?? wp.originStationId,
+        parentId: wp.parentId,
+        originStationId: wp.originStationId,
+        curatorActorId: wp.curatorActorId,
+        participantActorIds: [...(wp.participantActorIds ?? [])],
+        approvalsCount: wp.approvals.length,
+      }));
+
+    const zones = [...zoneOccupancy.values()].sort(
+      (a, b) => b.heroesCount - a.heroesCount || b.totalWorkPoints - a.totalWorkPoints || a.title.localeCompare(b.title),
+    );
+
+    const totalAchievementsCount = this.achievements.listGrants({
+      epochId: filterEpochId ?? undefined,
+      towerElement: filterTower ?? undefined,
+      limit: 500,
+    }).length;
+
+    return {
+      generatedAt: new Date(this.kernel.clock.now()).toISOString(),
+      filters: {
+        zoneId: filterZoneId,
+        towerElement: filterTower,
+        epochId: filterEpochId,
+      },
+      heroes,
+      zones,
+      stations,
+      waypoints,
+      summary: {
+        totalHeroes: heroes.length,
+        activeZonesCount: zones.filter((z) => z.heroesCount > 0).length,
+        stationsCount: stations.length,
+        waypointsCount: waypoints.length,
+        totalAchievementsCount,
       },
     };
   }

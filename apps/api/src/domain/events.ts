@@ -138,6 +138,9 @@ export interface EventMap {
     triggerId: string;
     triggerTitle: string;
   };
+  HERO_RETIRED: { actorId: string; reason?: string | null };
+  HERO_RESTORED: { actorId: string };
+  HERO_PURGED: { actorId: string; reason?: string | null };
 
   CHARACTER_MOVED: {
     characterId: string;

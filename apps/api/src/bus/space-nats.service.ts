@@ -86,6 +86,12 @@ export function resolveSpaceNatsRoute(ev: DomainEvent): { domain: string; event:
       return { domain: 'reward', event: 'issued' };
     case 'HERO_LEVELED_UP':
       return { domain: 'hero', event: 'leveled_up' };
+    case 'HERO_RETIRED':
+      return { domain: 'hero', event: 'retired' };
+    case 'HERO_RESTORED':
+      return { domain: 'hero', event: 'restored' };
+    case 'HERO_PURGED':
+      return { domain: 'hero', event: 'purged' };
     case 'HERO_ZONE_UPSERTED':
     case 'HERO_ZONE_LEFT':
       return { domain: 'hero', event: 'zone_updated' };
@@ -181,6 +187,9 @@ export function buildSpaceEnvelope(ev: DomainEvent, activeEpochIds: string[]): S
     flatFields.actorId = ev.data.actorId;
     flatFields.heroId = ev.data.actorId;
     flatFields.zone = ev.data.zone;
+  } else if (ev.type === 'HERO_RETIRED' || ev.type === 'HERO_RESTORED' || ev.type === 'HERO_PURGED') {
+    flatFields.actorId = ev.data.actorId;
+    flatFields.heroId = ev.data.actorId;
   }
 
   return {
@@ -238,6 +247,7 @@ export class SpaceNatsBridgeService implements OnModuleDestroy {
   private natsSubs: NatsSubscription[] = [];
   private busSub: RxSubscription | null = null;
   private space: Space | null = null;
+  private externalEventHandler: ((envelope: SpaceStackBusEnvelope) => void | Promise<void>) | null = null;
 
   private readonly seenDedupKeys = new Set<string>();
   private readonly recentRing: SpaceStackBusEnvelope[] = [];
@@ -289,6 +299,12 @@ export class SpaceNatsBridgeService implements OnModuleDestroy {
     this.space = space;
     this.attachBusObserver(space);
     return this.connect();
+  }
+
+  setExternalEventHandler(
+    handler: ((envelope: SpaceStackBusEnvelope) => void | Promise<void>) | null,
+  ): void {
+    this.externalEventHandler = handler;
   }
 
   private attachBusObserver(space: Space): void {
@@ -394,7 +410,7 @@ export class SpaceNatsBridgeService implements OnModuleDestroy {
 
   private async handleInboundNatsMessage(subject: string, raw: Record<string, any>): Promise<void> {
     const sourceApp = String(raw.sourceApp ?? raw.projectSlug ?? 'external');
-    if (sourceApp === 'lemon-space' || raw.projectSlug === 'lemon-space') {
+    if (sourceApp === 'lemon-space') {
       return;
     }
 
@@ -472,6 +488,16 @@ export class SpaceNatsBridgeService implements OnModuleDestroy {
         });
       } catch (err) {
         this.logger.debug(`Inbound chronicle record skipped: ${err instanceof Error ? err.message : String(err)}`);
+      }
+    }
+
+    if (this.externalEventHandler) {
+      try {
+        await this.externalEventHandler(envelope);
+      } catch (err) {
+        this.logger.warn(
+          `External event handler failed (${envelope.topic}): ${err instanceof Error ? err.message : String(err)}`,
+        );
       }
     }
   }

@@ -74,6 +74,9 @@ const ROUTES: Record<EventType, Route> = {
   WAYPOINT_PARTICIPANT_SET: { type: 'CONTEXT_UPDATED', flowType: 'CONTEXT', category: 'heroic-path' },
   PATH_REWARD_ISSUED: { type: 'PROJECTION_UPDATED', flowType: 'PROJECTION', category: 'rewards' },
   HERO_LEVELED_UP: { type: 'FLOW_TRIGGER', flowType: 'PROJECTION', category: 'progression' },
+  HERO_RETIRED: { type: 'CONTEXT_UPDATED', flowType: 'CONTEXT', category: 'heroic-path' },
+  HERO_RESTORED: { type: 'CONTEXT_UPDATED', flowType: 'CONTEXT', category: 'heroic-path' },
+  HERO_PURGED: { type: 'CONTEXT_UPDATED', flowType: 'CONTEXT', category: 'heroic-path' },
   CHARACTER_MOVED: { type: 'CONTEXT_UPDATED', flowType: 'CONTEXT', category: 'characters' },
   CHRONICLE_EVENT_RECORDED: { type: 'CHRONICLE_EVENT', flowType: 'OBSERVER', category: 'chronicle' },
 };

@@ -1,5 +1,5 @@
 import { join } from 'node:path';
-import { Inject, Module, OnModuleDestroy } from '@nestjs/common';
+import { Inject, Module, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import { APP_FILTER } from '@nestjs/core';
 import { Subscription } from 'rxjs';
 import { AchievementsController } from '../achievements/achievements.controller';
@@ -116,11 +116,19 @@ export async function buildPersistentSpace(
     },
   ],
 })
-export class AppModule implements OnModuleDestroy {
+export class AppModule implements OnModuleInit, OnModuleDestroy {
   constructor(
     @Inject(SPACE_RUNTIME_TOKEN) private readonly runtime: SpaceRuntime,
-    private readonly epochRepo: EpochRepository,
+    @Inject(EpochRepository) private readonly epochRepo: EpochRepository,
+    @Inject(SpaceNatsBridgeService) private readonly natsBridge: SpaceNatsBridgeService,
+    @Inject(HeroicPathService) private readonly heroicPath: HeroicPathService,
   ) {}
+
+  onModuleInit(): void {
+    this.natsBridge.setExternalEventHandler((envelope) => {
+      this.heroicPath.handleExternalBusEvent(envelope);
+    });
+  }
 
   async onModuleDestroy(): Promise<void> {
     this.runtime.projectionSub?.unsubscribe();

@@ -6,6 +6,20 @@ import { HeroicPathService } from './heroic-path.service';
 export class HeroicPathController {
   constructor(@Inject(HeroicPathService) private readonly heroicPath: HeroicPathService) {}
 
+  @Get('heroes/presence')
+  getSpacePresenceMap(
+    @Query('zoneId') zoneId?: string,
+    @Query('towerElement') towerElement?: string,
+    @Query('epochId') epochId?: string,
+  ) {
+    return this.heroicPath.getSpacePresenceMap({ zoneId, towerElement, epochId });
+  }
+
+  @Get('heroes/levels')
+  listHeroLevels() {
+    return this.heroicPath.listHeroLevels();
+  }
+
   @Get('heroes/:actorId/path')
   getHeroPath(
     @Param('actorId') actorId: string,
@@ -39,6 +53,21 @@ export class HeroicPathController {
     return this.heroicPath.leaveHeroZone(actorId, zoneId);
   }
 
+  @Post('heroes/:actorId/retire')
+  retireHero(@Param('actorId') actorId: string, @Body() body?: { reason?: string }) {
+    return this.heroicPath.retireHero(actorId, body?.reason);
+  }
+
+  @Post('heroes/:actorId/restore')
+  restoreHero(@Param('actorId') actorId: string) {
+    return this.heroicPath.restoreHero(actorId);
+  }
+
+  @Post('heroes/:actorId/purge')
+  purgeHero(@Param('actorId') actorId: string, @Body() body?: { reason?: string }) {
+    return this.heroicPath.purgeHero(actorId, body?.reason);
+  }
+
   @Get('rewards')
   listRewards(
     @Query('actorId') actorId?: string,
@@ -57,7 +86,14 @@ export class HeroicPathController {
   }
 
   @Post('rewards')
-  issuePathReward(@Body() body: IssuePathRewardInput) {
+  async issuePathReward(
+    @Body() body: IssuePathRewardInput & { verifyEconomyTx?: boolean },
+    @Query('verifyEconomyTx') verifyQuery?: string,
+  ) {
+    const shouldVerify = body?.verifyEconomyTx === true || verifyQuery === 'true';
+    if (shouldVerify) {
+      await this.heroicPath.verifyEconomyTxRefs(body.economyTxRefs ?? []);
+    }
     return this.heroicPath.issuePathReward(body);
   }
 

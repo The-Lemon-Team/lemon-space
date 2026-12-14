@@ -72,6 +72,10 @@ export class World {
   readonly achievementGrants: AchievementGrantRecord[] = [];
   readonly achievementGrantsBySourceRef = new Map<string, AchievementGrantRecord>();
   readonly heroZones = new Map<string, Map<string, HeroZonePresenceRecord>>();
+  readonly retiredActors = new Map<
+    string,
+    { actorId: string; status: 'ARCHIVED' | 'PURGED'; reason: string | null; at: number }
+  >();
   readonly pathRewards: PathRewardRecord[] = [];
   readonly pathRewardsBySourceRef = new Map<string, PathRewardRecord>();
   readonly chronicle: ChronicleEvent[] = [];
@@ -268,8 +272,17 @@ export class World {
     return map ? [...map.values()].sort((a, b) => b.lastActiveAt - a.lastActiveAt) : [];
   }
 
+  isActorPurged(actorId: string): boolean {
+    return this.retiredActors.get(actorId.trim().toLowerCase())?.status === 'PURGED';
+  }
+
+  isActorRetired(actorId: string): boolean {
+    return this.retiredActors.has(actorId.trim().toLowerCase());
+  }
+
   rewardsOfActor(actorId: string): PathRewardRecord[] {
     const key = actorId.trim().toLowerCase();
+    if (this.retiredActors.get(key)?.status === 'PURGED') return [];
     return this.pathRewards.filter((r) =>
       r.recipientActorIds.some((id) => id.trim().toLowerCase() === key),
     );
@@ -277,6 +290,7 @@ export class World {
 
   grantsOfActor(actorId: string): AchievementGrantRecord[] {
     const key = actorId.trim().toLowerCase();
+    if (this.retiredActors.get(key)?.status === 'PURGED') return [];
     return this.achievementGrants.filter((g) =>
       g.recipientActorIds.some((id) => id.trim().toLowerCase() === key),
     );
@@ -284,6 +298,7 @@ export class World {
 
   hasActorAchievementCode(actorId: string, code: string): boolean {
     const key = actorId.trim().toLowerCase();
+    if (this.retiredActors.get(key)?.status === 'PURGED') return false;
     const normCode = code.trim().toLowerCase();
     return this.achievementGrants.some(
       (g) =>
@@ -294,6 +309,7 @@ export class World {
 
   totalXpOfActor(actorId: string): number {
     const key = actorId.trim().toLowerCase();
+    if (this.retiredActors.get(key)?.status === 'PURGED') return 0;
     let total = 0;
     for (const r of this.pathRewards) {
       const matchedId = r.recipientActorIds.find((id) => id.trim().toLowerCase() === key);
@@ -952,6 +968,34 @@ export class World {
       }
       case 'HERO_LEVELED_UP':
         return;
+      case 'HERO_RETIRED':
+      case 'HERO_PURGED': {
+        const cleanActorId = ev.data.actorId.trim();
+        const key = cleanActorId.toLowerCase();
+        this.retiredActors.set(key, {
+          actorId: cleanActorId,
+          status: ev.type === 'HERO_PURGED' ? 'PURGED' : 'ARCHIVED',
+          reason: ev.data.reason?.trim() || null,
+          at: ev.at,
+        });
+        this.heroZones.delete(key);
+        for (const st of this.stationNodes.values()) {
+          st.residents = st.residents.filter((r) => r.actorId.trim().toLowerCase() !== key);
+        }
+        for (const wp of this.waypoints.values()) {
+          if (wp.participantActorIds?.length) {
+            wp.participantActorIds = wp.participantActorIds.filter((id) => id.trim().toLowerCase() !== key);
+          }
+        }
+        return;
+      }
+      case 'HERO_RESTORED': {
+        const key = ev.data.actorId.trim().toLowerCase();
+        if (this.retiredActors.get(key)?.status === 'ARCHIVED') {
+          this.retiredActors.delete(key);
+        }
+        return;
+      }
       case 'CHARACTER_MOVED': {
         const c = this.characters.get(ev.data.characterId);
         if (c) {
@@ -1236,6 +1280,12 @@ export class World {
         return `Награда пути: ${ev.data.reward.title}`;
       case 'HERO_LEVELED_UP':
         return `Новый уровень: Lv.${ev.data.newLevel} (${ev.data.actorId})`;
+      case 'HERO_RETIRED':
+        return `Зал Памяти: герой ${ev.data.actorId} переведён в архив`;
+      case 'HERO_RESTORED':
+        return `Возвращение героя: ${ev.data.actorId}`;
+      case 'HERO_PURGED':
+        return `Очистка тестового героя: ${ev.data.actorId}`;
       case 'HERO_ZONE_UPSERTED':
         return `Зона работы: ${ev.data.zone.emoji} ${ev.data.zone.title}`;
       case 'CHARACTER_MOVED':
@@ -1329,6 +1379,12 @@ export class World {
       }
       case 'HERO_LEVELED_UP':
         return `${ev.data.actorId} достиг уровня Lv.${ev.data.newLevel} (${ev.data.totalXp} XP) благодаря «${ev.data.triggerTitle}»`;
+      case 'HERO_RETIRED':
+        return `${ev.data.actorId} переведён в Зал Памяти (активные зоны освобождены, XP сохранён)${ev.data.reason ? `: ${ev.data.reason}` : ''}`;
+      case 'HERO_RESTORED':
+        return `${ev.data.actorId} возвращён из Зала Памяти в активный строй`;
+      case 'HERO_PURGED':
+        return `Тестовый герой ${ev.data.actorId} полностью очищен (зоны освобождены, награды аннулированы)${ev.data.reason ? `: ${ev.data.reason}` : ''}`;
       case 'HERO_ZONE_UPSERTED':
         return `${ev.data.actorId} работает в зоне ${ev.data.zone.emoji} «${ev.data.zone.title}»${ev.data.zone.currentWorkSummary ? `: ${ev.data.zone.currentWorkSummary}` : ''}`;
       case 'WAYPOINT_CREATED':
