@@ -215,6 +215,88 @@ export interface HeroicPathResponseDto {
   };
 }
 
+export interface SpaceMapStationSummaryDto {
+  id: ZoneId;
+  kind: string;
+  title: string;
+  subtitle: string;
+  emoji: string;
+  accent: string;
+  towerElement: TowerElement | null;
+  x: number;
+  y: number;
+  progressPct: number;
+  residentsCount: number;
+  activeHeroesCount: number;
+  activeHeroIds: ActorId[];
+}
+
+export interface SpaceMapWaypointSummaryDto {
+  id: PointId;
+  title: string;
+  subtitle: string;
+  emoji: string;
+  stage: WaypointStage;
+  x: number;
+  y: number;
+  zoneId: ZoneId | null;
+  parentId: PointId | null;
+  originStationId: ZoneId | null;
+  curatorActorId: ActorId | null;
+  participantActorIds: ActorId[];
+  approvalsCount: number;
+}
+
+export interface SpaceHeroPresenceSummaryDto {
+  actorId: ActorId;
+  displayName?: string | null;
+  handle?: string | null;
+  avatarIcon?: string | null;
+  avatarImageUrl?: string | null;
+  towerElement?: TowerElement | null;
+  activeZones: HeroZonePresenceDto[];
+  primaryZone: HeroZonePresenceDto | null;
+  pointsCount: number;
+  completedPointsCount: number;
+  rewardsCount: number;
+  achievementsCount: number;
+  progression: HeroLevelState;
+  lastActiveAt: string | null;
+}
+
+export interface SpaceZoneOccupancyDto {
+  zoneId: ZoneId;
+  zoneKind: ZoneKind;
+  title: string;
+  emoji: string;
+  towerElement: TowerElement | null;
+  x: number;
+  y: number;
+  actorIds: ActorId[];
+  heroesCount: number;
+  totalWorkPoints: number;
+}
+
+export interface SpacePresenceMapResponseDto {
+  generatedAt: string;
+  filters: {
+    zoneId: ZoneId | null;
+    towerElement: TowerElement | null;
+    epochId: EpochId | null;
+  };
+  heroes: SpaceHeroPresenceSummaryDto[];
+  zones: SpaceZoneOccupancyDto[];
+  stations: SpaceMapStationSummaryDto[];
+  waypoints: SpaceMapWaypointSummaryDto[];
+  summary: {
+    totalHeroes: number;
+    activeZonesCount: number;
+    stationsCount: number;
+    waypointsCount: number;
+    totalAchievementsCount: number;
+  };
+}
+
 // ---- Write inputs ----
 
 export interface UpsertHeroZoneInput {

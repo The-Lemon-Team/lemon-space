@@ -7,6 +7,7 @@ import type {
   HeroicPathResponseDto,
   IssuePathRewardInput,
   PathRewardDto,
+  SpacePresenceMapResponseDto,
   UpsertHeroZoneInput,
 } from './types';
 
@@ -74,6 +75,23 @@ export class SpaceSdkClient {
     if (query?.epochId) qs.set('epochId', query.epochId);
     const suffix = qs.toString() ? `?${qs.toString()}` : '';
     return this.request<HeroAchievementsResponseDto>(`/heroes/${encodeURIComponent(actorId)}/achievements${suffix}`);
+  }
+
+  listHeroZones(actorId: string): Promise<HeroZonePresenceDto[]> {
+    return this.request<HeroZonePresenceDto[]>(`/heroes/${encodeURIComponent(actorId)}/zones`);
+  }
+
+  getSpacePresenceMap(query?: {
+    zoneId?: string;
+    towerElement?: string;
+    epochId?: string;
+  }): Promise<SpacePresenceMapResponseDto> {
+    const qs = new URLSearchParams();
+    if (query?.zoneId) qs.set('zoneId', query.zoneId);
+    if (query?.towerElement) qs.set('towerElement', query.towerElement);
+    if (query?.epochId) qs.set('epochId', query.epochId);
+    const suffix = qs.toString() ? `?${qs.toString()}` : '';
+    return this.request<SpacePresenceMapResponseDto>(`/heroes/presence${suffix}`);
   }
 
   upsertHeroZone(actorId: string, input: UpsertHeroZoneInput): Promise<HeroZonePresenceDto[]> {
