@@ -59,6 +59,26 @@ export class HeroicPathService {
     }
 
     const station = this.world.stationNodes.get(zoneId);
+    const resolvedTower = normalizeTowerElement(input.towerElement ?? station?.towerElement ?? null);
+    let zoneX: number;
+    let zoneY: number;
+    if (Number.isFinite(input.x) && Number.isFinite(input.y) && (Number(input.x) !== 0 || Number(input.y) !== 0)) {
+      zoneX = Math.round(Number(input.x));
+      zoneY = Math.round(Number(input.y));
+    } else if (station) {
+      zoneX = station.x;
+      zoneY = station.y;
+    } else {
+      // HPB-29: place custom zones around their tower station with deterministic radial offset so multiple zones never stack at (0, 0)
+      const anchor = this.resolveStationForTower(resolvedTower);
+      let hash = 0;
+      for (let i = 0; i < zoneId.length; i++) hash = (hash * 31 + zoneId.charCodeAt(i)) | 0;
+      const angle = (Math.abs(hash) % 360) * (Math.PI / 180);
+      const radius = 68 + (Math.abs(hash >> 4) % 42);
+      zoneX = Math.round((anchor?.x ?? 0) + Math.cos(angle) * radius);
+      zoneY = Math.round((anchor?.y ?? 0) + Math.sin(angle) * radius);
+    }
+
     const now = this.kernel.clock.now();
     const today = new Date(now).toISOString().slice(0, 10);
 
@@ -70,14 +90,14 @@ export class HeroicPathService {
         (station ? (station.kind === 'project' ? 'PROJECT' : 'TOWER') : 'PROJECT'),
       title: (input.title ?? station?.title ?? zoneId).trim(),
       emoji: (input.emoji ?? station?.emoji ?? '🛰️').trim() || '🛰️',
-      towerElement: normalizeTowerElement(input.towerElement ?? station?.towerElement ?? null),
+      towerElement: resolvedTower,
       role: input.role?.trim() || null,
       currentWorkSummary: input.currentWorkSummary?.trim() || null,
       activeTaskIds: Array.from(new Set((input.activeTaskIds ?? []).map((t) => String(t).trim()).filter(Boolean))),
       skillIds: Array.from(new Set((input.skillIds ?? []).map((s) => String(s).trim()).filter(Boolean))),
       targetPoints: Number.isFinite(input.targetPoints) ? Number(input.targetPoints) : null,
-      x: Number.isFinite(input.x) ? Math.round(Number(input.x)) : (station?.x ?? 0),
-      y: Number.isFinite(input.y) ? Math.round(Number(input.y)) : (station?.y ?? 0),
+      x: zoneX,
+      y: zoneY,
       since: now,
       lastActiveAt: now,
       activeDays: [today],
@@ -131,35 +151,50 @@ export class HeroicPathService {
       }
     }
 
-    return [...byZoneId.values()]
-      .sort((a, b) => b.lastActiveAt - a.lastActiveAt)
-      .map((z) => {
-        let workPoints = 0;
-        for (const r of rewards) {
-          if (r.zoneId === z.zoneId) {
-            const matched = r.recipientActorIds.find((id) => id.toLowerCase() === key);
-            if (matched) workPoints += r.perActorPP[matched] ?? r.ppBreakdown.totalPP;
+    const allZones = [...byZoneId.values()].sort((a, b) => b.lastActiveAt - a.lastActiveAt);
+
+    return allZones.map((z) => {
+      const zTower = normalizeTowerElement(z.towerElement);
+      const zoneTokens = z.zoneId
+        .toLowerCase()
+        .replace(/^zone-|^station-/, '')
+        .split(/[-_\s]+/)
+        .filter((tok) => tok.length >= 3);
+      let workPoints = 0;
+      for (const r of rewards) {
+        const matchedActor = r.recipientActorIds.find((id) => id.toLowerCase() === key);
+        if (!matchedActor) continue;
+        const pts = r.perActorPP[matchedActor] ?? r.ppBreakdown.totalPP;
+        if (r.zoneId === z.zoneId) {
+          workPoints += pts;
+        } else if (!r.zoneId && zTower && normalizeTowerElement(r.towerElement) === zTower) {
+          // Attribute legacy rewards without zoneId: prefer matching title/summary keyword, else single zone of tower
+          const sameTowerZones = allZones.filter((oz) => normalizeTowerElement(oz.towerElement) === zTower);
+          const textHay = `${r.title} ${r.summary ?? ''}`.toLowerCase();
+          if (sameTowerZones.length === 1 || (zoneTokens.length > 0 && zoneTokens.some((tok) => textHay.includes(tok)))) {
+            workPoints += pts;
           }
         }
-        return {
-          zoneId: z.zoneId,
-          zoneKind: z.zoneKind,
-          title: z.title,
-          emoji: z.emoji,
-          towerElement: normalizeTowerElement(z.towerElement),
-          role: z.role,
-          currentWorkSummary: z.currentWorkSummary,
-          activeTaskIds: [...z.activeTaskIds],
-          skillIds: [...z.skillIds],
-          workPoints,
-          targetPoints: z.targetPoints,
-          activeDaysCount: Math.max(1, z.activeDays.length),
-          x: z.x,
-          y: z.y,
-          since: new Date(z.since).toISOString(),
-          lastActiveAt: new Date(z.lastActiveAt).toISOString(),
-        };
-      });
+      }
+      return {
+        zoneId: z.zoneId,
+        zoneKind: z.zoneKind,
+        title: z.title,
+        emoji: z.emoji,
+        towerElement: zTower,
+        role: z.role,
+        currentWorkSummary: z.currentWorkSummary,
+        activeTaskIds: [...z.activeTaskIds],
+        skillIds: [...z.skillIds],
+        workPoints,
+        targetPoints: z.targetPoints,
+        activeDaysCount: Math.max(1, z.activeDays.length),
+        x: z.x,
+        y: z.y,
+        since: new Date(z.since).toISOString(),
+        lastActiveAt: new Date(z.lastActiveAt).toISOString(),
+      };
+    });
   }
 
   setWaypointParticipant(waypointId: string, actorId: string, action: 'JOIN' | 'LEAVE' = 'JOIN') {
