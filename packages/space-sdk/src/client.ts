@@ -54,42 +54,53 @@ export class SpaceSdkClient {
 
   getHeroPath(
     actorId: string,
-    query?: { epochId?: string; includeHistory?: boolean },
+    query?: { epochId?: string; includeHistory?: boolean; includeTest?: boolean },
   ): Promise<HeroicPathResponseDto> {
     const qs = new URLSearchParams();
     if (query?.epochId) qs.set('epochId', query.epochId);
     if (query?.includeHistory !== undefined) qs.set('includeHistory', String(query.includeHistory));
+    if (query?.includeTest !== undefined) qs.set('includeTest', String(query.includeTest));
     const suffix = qs.toString() ? `?${qs.toString()}` : '';
     return this.request<HeroicPathResponseDto>(`/heroes/${encodeURIComponent(actorId)}/path${suffix}`);
   }
 
-  getHeroProgression(actorId: string, query?: { limit?: number }): Promise<HeroProgressionDto> {
+  getHeroProgression(actorId: string, query?: { limit?: number; includeTest?: boolean }): Promise<HeroProgressionDto> {
     const qs = new URLSearchParams();
     if (query?.limit) qs.set('limit', String(query.limit));
+    if (query?.includeTest !== undefined) qs.set('includeTest', String(query.includeTest));
     const suffix = qs.toString() ? `?${qs.toString()}` : '';
     return this.request<HeroProgressionDto>(`/heroes/${encodeURIComponent(actorId)}/progression${suffix}`);
   }
 
-  getHeroAchievements(actorId: string, query?: { epochId?: string }): Promise<HeroAchievementsResponseDto> {
+  getHeroAchievements(
+    actorId: string,
+    query?: { epochId?: string; includeTest?: boolean },
+  ): Promise<HeroAchievementsResponseDto> {
     const qs = new URLSearchParams();
     if (query?.epochId) qs.set('epochId', query.epochId);
+    if (query?.includeTest !== undefined) qs.set('includeTest', String(query.includeTest));
     const suffix = qs.toString() ? `?${qs.toString()}` : '';
     return this.request<HeroAchievementsResponseDto>(`/heroes/${encodeURIComponent(actorId)}/achievements${suffix}`);
   }
 
-  listHeroZones(actorId: string): Promise<HeroZonePresenceDto[]> {
-    return this.request<HeroZonePresenceDto[]>(`/heroes/${encodeURIComponent(actorId)}/zones`);
+  listHeroZones(actorId: string, query?: { includeTest?: boolean }): Promise<HeroZonePresenceDto[]> {
+    const qs = new URLSearchParams();
+    if (query?.includeTest !== undefined) qs.set('includeTest', String(query.includeTest));
+    const suffix = qs.toString() ? `?${qs.toString()}` : '';
+    return this.request<HeroZonePresenceDto[]>(`/heroes/${encodeURIComponent(actorId)}/zones${suffix}`);
   }
 
   getSpacePresenceMap(query?: {
     zoneId?: string;
     towerElement?: string;
     epochId?: string;
+    includeTest?: boolean;
   }): Promise<SpacePresenceMapResponseDto> {
     const qs = new URLSearchParams();
     if (query?.zoneId) qs.set('zoneId', query.zoneId);
     if (query?.towerElement) qs.set('towerElement', query.towerElement);
     if (query?.epochId) qs.set('epochId', query.epochId);
+    if (query?.includeTest !== undefined) qs.set('includeTest', String(query.includeTest));
     const suffix = qs.toString() ? `?${qs.toString()}` : '';
     return this.request<SpacePresenceMapResponseDto>(`/heroes/presence${suffix}`);
   }

@@ -312,6 +312,8 @@ export interface UpsertHeroZoneInput {
   targetPoints?: number | null;
   x?: number;
   y?: number;
+  isTest?: boolean;
+  testSessionId?: string | null;
 }
 
 export interface IssuePathRewardInput {
@@ -336,6 +338,8 @@ export interface IssuePathRewardInput {
   grantAchievement?: Omit<GrantAchievementInput, 'recipientActorIds' | 'rewardId'> | null;
   epochIds?: EpochId[];
   issuedBy?: string;
+  isTest?: boolean;
+  testSessionId?: string | null;
 }
 
 export interface GrantAchievementInput {
@@ -363,4 +367,6 @@ export interface GrantAchievementInput {
   visibility?: VisibilityScope;
   allowDuplicate?: boolean;
   meta?: Record<string, unknown>;
+  isTest?: boolean;
+  testSessionId?: string | null;
 }

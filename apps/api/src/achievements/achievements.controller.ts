@@ -13,6 +13,7 @@ export class AchievementsController {
     @Query('project') project?: string,
     @Query('towerElement') towerElement?: string,
     @Query('code') code?: string,
+    @Query('includeTest') includeTest?: string,
     @Query('limit') limit?: string,
   ) {
     return {
@@ -23,6 +24,7 @@ export class AchievementsController {
         project,
         towerElement,
         code,
+        includeTest: includeTest === 'true',
         limit: limit ? Number(limit) : undefined,
       }),
     };
@@ -33,11 +35,29 @@ export class AchievementsController {
     return this.achievements.grantAchievement(body);
   }
 
+  @Post('achievements/revoke')
+  revokeAchievement(
+    @Body()
+    body: {
+      grantId?: string;
+      actorId?: string;
+      code?: string;
+      reason?: string;
+      revokedBy?: string;
+    },
+  ) {
+    return this.achievements.revokeAchievement(body);
+  }
+
   @Get('heroes/:actorId/achievements')
   getHeroAchievements(
     @Param('actorId') actorId: string,
     @Query('epochId') epochId?: string,
+    @Query('includeTest') includeTest?: string,
   ) {
-    return this.achievements.getHeroAchievements(actorId, { epochId });
+    return this.achievements.getHeroAchievements(actorId, {
+      epochId,
+      includeTest: includeTest === 'true',
+    });
   }
 }

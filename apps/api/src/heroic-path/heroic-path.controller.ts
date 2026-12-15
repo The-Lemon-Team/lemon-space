@@ -11,36 +11,53 @@ export class HeroicPathController {
     @Query('zoneId') zoneId?: string,
     @Query('towerElement') towerElement?: string,
     @Query('epochId') epochId?: string,
+    @Query('includeTest') includeTest?: string,
   ) {
-    return this.heroicPath.getSpacePresenceMap({ zoneId, towerElement, epochId });
+    return this.heroicPath.getSpacePresenceMap({
+      zoneId,
+      towerElement,
+      epochId,
+      includeTest: includeTest === 'true',
+    });
   }
 
   @Get('heroes/levels')
-  listHeroLevels() {
-    return this.heroicPath.listHeroLevels();
+  listHeroLevels(@Query('includeTest') includeTest?: string) {
+    return this.heroicPath.listHeroLevels({ includeTest: includeTest === 'true' });
   }
 
   @Get('heroes/:actorId/path')
   getHeroPath(
     @Param('actorId') actorId: string,
     @Query('epochId') epochId?: string,
+    @Query('includeTest') includeTest?: string,
   ) {
-    return this.heroicPath.getHeroPath(actorId, { epochId });
+    return this.heroicPath.getHeroPath(actorId, {
+      epochId,
+      includeTest: includeTest === 'true',
+    });
   }
 
   @Get('heroes/:actorId/progression')
   getHeroProgression(
     @Param('actorId') actorId: string,
     @Query('limit') limit?: string,
+    @Query('includeTest') includeTest?: string,
   ) {
     return this.heroicPath.getHeroProgression(actorId, {
       limit: limit ? Number(limit) : undefined,
+      includeTest: includeTest === 'true',
     });
   }
 
   @Get('heroes/:actorId/zones')
-  listHeroZones(@Param('actorId') actorId: string) {
-    return this.heroicPath.listHeroZones(actorId);
+  listHeroZones(
+    @Param('actorId') actorId: string,
+    @Query('includeTest') includeTest?: string,
+  ) {
+    return this.heroicPath.listHeroZones(actorId, {
+      includeTest: includeTest === 'true',
+    });
   }
 
   @Post('heroes/:actorId/zones')

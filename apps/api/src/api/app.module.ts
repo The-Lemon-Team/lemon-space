@@ -7,6 +7,8 @@ import { AchievementsService } from '../achievements/achievements.service';
 import { SpaceNatsBridgeService } from '../bus/space-nats.service';
 import { DatabaseService } from '../database/database.service';
 import { EpochRepository } from '../database/epoch.repository';
+import { GodModeController } from '../godmode/godmode.controller';
+import { GodModeService } from '../godmode/godmode.service';
 import { HeroicPathController } from '../heroic-path/heroic-path.controller';
 import { HeroicPathService } from '../heroic-path/heroic-path.service';
 import { IdeaMapController } from '../idea-map/idea-map.controller';
@@ -72,6 +74,7 @@ export async function buildPersistentSpace(
     IdeaMapController,
     AchievementsController,
     HeroicPathController,
+    GodModeController,
   ],
   providers: [
     {
@@ -110,6 +113,7 @@ export async function buildPersistentSpace(
     IdeaMapService,
     AchievementsService,
     HeroicPathService,
+    GodModeService,
     {
       provide: APP_FILTER,
       useClass: DomainExceptionFilter,

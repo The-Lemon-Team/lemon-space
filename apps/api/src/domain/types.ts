@@ -341,6 +341,8 @@ export interface HeroicWaypoint {
   localNotes: IdeaBoardNote[];
   promotedStationId: string | null;
   archivedInHallOfFame: boolean;
+  isTest?: boolean;
+  testSessionId?: string | null;
   createdAt: number;
   updatedAt: number;
 }
@@ -507,6 +509,8 @@ export interface HeroZonePresenceRecord {
   since: number;
   lastActiveAt: number;
   activeDays: string[];
+  isTest?: boolean;
+  testSessionId?: string | null;
 }
 
 export interface PathRewardRecord {
@@ -534,6 +538,8 @@ export interface PathRewardRecord {
   epochIds: string[];
   issuedBy: string;
   issuedAt: number;
+  isTest?: boolean;
+  testSessionId?: string | null;
 }
 
 export interface AchievementGrantRecord {
@@ -562,6 +568,21 @@ export interface AchievementGrantRecord {
   visibility: 'PUBLIC' | 'PRIVATE';
   meta?: Record<string, unknown>;
   issuedAt: number;
+  isTest?: boolean;
+  testSessionId?: string | null;
+}
+
+export interface GodModeXpAdjustmentRecord {
+  id: string;
+  actorId: string;
+  xpDelta: number;
+  skillIds: string[];
+  towerElement: TowerAffiliation | null;
+  reason: string;
+  issuer: string;
+  isTest: boolean;
+  testSessionId: string | null;
+  createdAt: number;
 }
 
 export type ChronicleCategory =

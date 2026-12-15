@@ -47,16 +47,20 @@ export class AchievementsService {
     project?: string;
     towerElement?: string;
     code?: string;
+    includeTest?: boolean;
     limit?: number;
   }): AchievementGrantDto[] {
     const actorKey = filter?.actorId?.trim().toLowerCase() ?? null;
     const tower = filter?.towerElement ? normalizeTowerElement(filter.towerElement) : null;
     const code = filter?.code?.trim().toLowerCase() ?? null;
+    const includeTest = Boolean(filter?.includeTest);
     const limit = Math.min(Math.max(filter?.limit ?? 100, 1), 500);
 
     const out: AchievementGrantDto[] = [];
     for (let i = this.world.achievementGrants.length - 1; i >= 0 && out.length < limit; i--) {
       const g = this.world.achievementGrants[i];
+      if (this.world.revokedAchievementGrantIds.has(g.id)) continue;
+      if (!this.world.isRecordVisible(g, includeTest)) continue;
       if (actorKey && !g.recipientActorIds.some((id) => id.trim().toLowerCase() === actorKey)) continue;
       if (filter?.epochId && !g.epochIds.includes(filter.epochId)) continue;
       if (filter?.project && g.sourceProject !== filter.project) continue;
@@ -67,13 +71,17 @@ export class AchievementsService {
     return out;
   }
 
-  getHeroAchievements(actorId: string, query?: { epochId?: string }): HeroAchievementsResponseDto {
+  getHeroAchievements(
+    actorId: string,
+    query?: { epochId?: string; includeTest?: boolean },
+  ): HeroAchievementsResponseDto {
     const cleanActorId = actorId.trim();
     if (!cleanActorId) throw new DomainError('VALIDATION', 'actorId обязателен');
 
     const grants = this.listGrants({
       actorId: cleanActorId,
       epochId: query?.epochId,
+      includeTest: Boolean(query?.includeTest),
       limit: 500,
     });
 
@@ -174,6 +182,9 @@ export class AchievementsService {
       prevLevels.set(actorId, computeLevelFromXp(this.world.totalXpOfActor(actorId)).level);
     }
 
+    const isTest = Boolean(input.isTest || input.testSessionId?.trim());
+    const testSessionId = isTest ? input.testSessionId?.trim() || 'default-test-session' : null;
+
     const grant: AchievementGrantRecord = {
       id: `agrant-${this.kernel.newId().slice(0, 10)}`,
       sourceRef,
@@ -198,17 +209,22 @@ export class AchievementsService {
       rewardId: input.rewardId?.trim() || null,
       skillIds,
       visibility: input.visibility === 'PRIVATE' ? 'PRIVATE' : 'PUBLIC',
-      meta: input.meta,
+      meta: {
+        ...(input.meta ?? {}),
+        ...(isTest ? { isTest: true, testSessionId } : {}),
+      },
       issuedAt: this.kernel.clock.now(),
+      isTest,
+      testSessionId,
     };
 
     this.kernel.commit('ACHIEVEMENT_GRANTED', { grant });
 
     for (const actorId of recipients) {
       const prevLevel = prevLevels.get(actorId) ?? 1;
-      const newTotalXp = this.world.totalXpOfActor(actorId);
+      const newTotalXp = this.world.totalXpOfActor(actorId, isTest);
       const newLevel = computeLevelFromXp(newTotalXp).level;
-      if (newLevel > prevLevel) {
+      if (newLevel > prevLevel && !isTest) {
         this.kernel.commit('HERO_LEVELED_UP', {
           actorId,
           prevLevel,
@@ -222,6 +238,31 @@ export class AchievementsService {
     }
 
     return this.toGrantDto(grant);
+  }
+
+  revokeAchievement(input: {
+    grantId?: string;
+    actorId?: string;
+    code?: string;
+    reason?: string;
+    revokedBy?: string;
+  }): { revoked: boolean; grantId?: string; actorId?: string; code?: string } {
+    if (!input.grantId?.trim() && !(input.actorId?.trim() && input.code?.trim())) {
+      throw new DomainError('VALIDATION', 'Укажите grantId или пару (actorId, code) для отзыва достижения');
+    }
+    this.kernel.commit('ACHIEVEMENT_REVOKED', {
+      grantId: input.grantId?.trim() || undefined,
+      actorId: input.actorId?.trim() || undefined,
+      code: input.code?.trim() || undefined,
+      reason: input.reason?.trim() || 'Отозвано через GodMode',
+      revokedBy: input.revokedBy?.trim() || 'lemon-forge-godmode',
+    });
+    return {
+      revoked: true,
+      grantId: input.grantId?.trim() || undefined,
+      actorId: input.actorId?.trim() || undefined,
+      code: input.code?.trim() || undefined,
+    };
   }
 
   toDefDto(def: AchievementDef): AchievementDefDto {

@@ -82,6 +82,9 @@ export class HeroicPathService {
     const now = this.kernel.clock.now();
     const today = new Date(now).toISOString().slice(0, 10);
 
+    const isTest = Boolean(input.isTest || input.testSessionId?.trim());
+    const testSessionId = isTest ? input.testSessionId?.trim() || 'default-test-session' : null;
+
     const record: HeroZonePresenceRecord = {
       actorId: cleanActorId,
       zoneId,
@@ -101,10 +104,12 @@ export class HeroicPathService {
       since: now,
       lastActiveAt: now,
       activeDays: [today],
+      isTest,
+      testSessionId,
     };
 
     this.kernel.commit('HERO_ZONE_UPSERTED', { actorId: cleanActorId, zone: record });
-    return this.listHeroZones(cleanActorId);
+    return this.listHeroZones(cleanActorId, { includeTest: isTest });
   }
 
   leaveHeroZone(actorId: string, zoneId: string): HeroZonePresenceDto[] {
@@ -117,14 +122,15 @@ export class HeroicPathService {
     return this.listHeroZones(cleanActorId);
   }
 
-  listHeroZones(actorId: string): HeroZonePresenceDto[] {
+  listHeroZones(actorId: string, query?: { includeTest?: boolean }): HeroZonePresenceDto[] {
     const cleanActorId = actorId.trim();
     const key = cleanActorId.toLowerCase();
-    const rewards = this.world.rewardsOfActor(cleanActorId);
+    const includeTest = Boolean(query?.includeTest);
+    const rewards = this.world.rewardsOfActor(cleanActorId, includeTest);
 
     // Combine explicit multi-zone presence with any StationNode resident entries
     const byZoneId = new Map<string, HeroZonePresenceRecord>();
-    for (const z of this.world.zonesOfActor(cleanActorId)) {
+    for (const z of this.world.zonesOfActor(cleanActorId, includeTest)) {
       byZoneId.set(z.zoneId, z);
     }
     for (const st of this.world.stationNodes.values()) {
@@ -352,6 +358,11 @@ export class HeroicPathService {
       epochIds,
       issuedBy: (input.issuedBy ?? 'Genesis Эмитент').trim() || 'Genesis Эмитент',
       issuedAt: this.kernel.clock.now(),
+      isTest: Boolean(input.isTest || input.testSessionId?.trim()),
+      testSessionId:
+        input.isTest || input.testSessionId?.trim()
+          ? input.testSessionId?.trim() || 'default-test-session'
+          : null,
     };
 
     // If inline achievement grant is requested ("в награду — достижение"), issue it linked to this reward
@@ -366,6 +377,8 @@ export class HeroicPathService {
         skillIds: Array.from(new Set([...(input.grantAchievement.skillIds ?? []), ...skillIds])),
         epochIds,
         sourceRef: sourceRef ? `${sourceRef}:ach` : undefined,
+        isTest: reward.isTest,
+        testSessionId: reward.testSessionId,
       });
       createdGrants.push(grant);
       if (!reward.achievementGrantIds.includes(grant.id)) {
@@ -377,16 +390,16 @@ export class HeroicPathService {
     // so PATH_REWARD_ISSUED never emits duplicate or overlapping level-up events (HPB-6).
     const prevLevels = new Map<string, number>();
     for (const actorId of recipients) {
-      prevLevels.set(actorId, computeLevelFromXp(this.world.totalXpOfActor(actorId)).level);
+      prevLevels.set(actorId, computeLevelFromXp(this.world.totalXpOfActor(actorId, Boolean(reward.isTest))).level);
     }
 
     this.kernel.commit('PATH_REWARD_ISSUED', { reward });
 
     for (const actorId of recipients) {
       const prevLevel = prevLevels.get(actorId) ?? 1;
-      const newTotalXp = this.world.totalXpOfActor(actorId);
+      const newTotalXp = this.world.totalXpOfActor(actorId, Boolean(reward.isTest));
       const newLevel = computeLevelFromXp(newTotalXp).level;
-      if (newLevel > prevLevel) {
+      if (newLevel > prevLevel && !reward.isTest) {
         this.kernel.commit('HERO_LEVELED_UP', {
           actorId,
           prevLevel,
@@ -484,6 +497,23 @@ export class HeroicPathService {
     }
 
     if (
+      (sourceApp === 'lemon-economy' || projectSlug === 'lemon-economy') &&
+      domain === 'economy' &&
+      event === 'test_session_rolled_back'
+    ) {
+      const payload = (envelope.payload ?? {}) as Record<string, any>;
+      const sid = String(payload.sessionId ?? '').trim();
+      if (sid) {
+        this.kernel.commit('GODMODE_SESSION_REVERTED', {
+          sessionId: sid,
+          reason: typeof payload.reason === 'string' ? payload.reason : 'Synced rollback from Lemon Economy',
+          revertedBy: 'lemon-economy-nats',
+        });
+      }
+      return [];
+    }
+
+    if (
       (sourceApp !== 'lemon-economy' && projectSlug !== 'lemon-economy') ||
       domain !== 'economy' ||
       event !== 'transaction_posted'
@@ -496,8 +526,11 @@ export class HeroicPathService {
     const txId = String(tx.id ?? '').trim();
     const kind = String(tx.kind ?? '').trim().toUpperCase();
     const currency = String(tx.currency ?? '').trim().toUpperCase();
+    const txMode = String(tx.txMode ?? 'LIVE').trim().toUpperCase();
+    const isTest = txMode === 'TEST' || kind === 'TEST_GRANT' || Boolean(tx.testSessionId);
+    const testSessionId = isTest ? String(tx.testSessionId ?? 'default-test-session').trim() : null;
 
-    if (!txId || !['REWARD', 'SPLIT', 'MINT'].includes(kind) || currency !== 'AP') {
+    if (!txId || !['REWARD', 'SPLIT', 'MINT', 'TEST_GRANT'].includes(kind) || currency !== 'AP') {
       return [];
     }
 
@@ -559,6 +592,8 @@ export class HeroicPathService {
         originStationId: resolvedZone.stationId,
         baseX: resolvedZone.x,
         baseY: resolvedZone.y,
+        isTest,
+        testSessionId,
       });
 
       const { reward } = this.issuePathReward({
@@ -581,6 +616,8 @@ export class HeroicPathService {
           },
         ],
         issuedBy,
+        isTest,
+        testSessionId,
       });
       issued.push(reward);
     }
@@ -650,6 +687,8 @@ export class HeroicPathService {
     originStationId: string | null;
     baseX: number;
     baseY: number;
+    isTest?: boolean;
+    testSessionId?: string | null;
   }): string {
     const rawKey = input.taskId || input.txId;
     const safeSlug = rawKey
@@ -713,6 +752,8 @@ export class HeroicPathService {
         localNotes: [],
         promotedStationId: null,
         archivedInHallOfFame: false,
+        isTest: Boolean(input.isTest),
+        testSessionId: input.testSessionId ?? null,
         createdAt: now,
         updatedAt: now,
       },
@@ -788,12 +829,21 @@ export class HeroicPathService {
     }
   }
 
-  listRewards(filter?: { actorId?: string; zoneId?: string; pointId?: string; epochId?: string; limit?: number }): PathRewardDto[] {
+  listRewards(filter?: {
+    actorId?: string;
+    zoneId?: string;
+    pointId?: string;
+    epochId?: string;
+    includeTest?: boolean;
+    limit?: number;
+  }): PathRewardDto[] {
     const actorKey = filter?.actorId?.trim().toLowerCase() ?? null;
+    const includeTest = Boolean(filter?.includeTest);
     const limit = Math.min(Math.max(filter?.limit ?? 100, 1), 500);
     const out: PathRewardDto[] = [];
     for (let i = this.world.pathRewards.length - 1; i >= 0 && out.length < limit; i--) {
       const r = this.world.pathRewards[i];
+      if (!this.world.isRecordVisible(r, includeTest)) continue;
       if (actorKey && !r.recipientActorIds.some((id) => id.toLowerCase() === actorKey)) continue;
       if (filter?.zoneId && r.zoneId !== filter.zoneId) continue;
       if (filter?.pointId && r.pointId !== filter.pointId) continue;
@@ -806,16 +856,25 @@ export class HeroicPathService {
   /**
    * Batch snapshot of current HeroLevelState for every actor with progression in Lemon Space (HPB-5).
    */
-  listHeroLevels(): Record<string, HeroLevelState> {
+  listHeroLevels(query?: { includeTest?: boolean }): Record<string, HeroLevelState> {
+    const includeTest = Boolean(query?.includeTest);
     const actorIds = new Set<string>();
     for (const r of this.world.pathRewards) {
+      if (!this.world.isRecordVisible(r, includeTest)) continue;
       for (const id of r.recipientActorIds) actorIds.add(id);
     }
     for (const g of this.world.achievementGrants) {
+      if (this.world.revokedAchievementGrantIds.has(g.id)) continue;
+      if (!this.world.isRecordVisible(g, includeTest)) continue;
       for (const id of g.recipientActorIds) actorIds.add(id);
+    }
+    for (const adj of this.world.godModeXpAdjustments) {
+      if (!this.world.isRecordVisible(adj, includeTest)) continue;
+      actorIds.add(adj.actorId);
     }
     for (const zoneMap of this.world.heroZones.values()) {
       for (const z of zoneMap.values()) {
+        if (!this.world.isRecordVisible(z, includeTest)) continue;
         actorIds.add(z.actorId);
       }
     }
@@ -823,22 +882,24 @@ export class HeroicPathService {
     const levels: Record<string, HeroLevelState> = {};
     for (const actorId of actorIds) {
       if (this.world.isActorPurged(actorId)) continue;
-      levels[actorId] = computeLevelFromXp(this.world.totalXpOfActor(actorId));
+      levels[actorId] = computeLevelFromXp(this.world.totalXpOfActor(actorId, includeTest));
     }
     return levels;
   }
 
   /**
    * Полная просматриваемая шкала опыта (XP Ledger) для героя:
-   * каждое очко привязано к PathReward или AchievementGrant, навыкам (`bySkill`) и портфолио.
+   * каждое очко привязано к PathReward, AchievementGrant или GodMode XP adjustment, навыкам (`bySkill`) и портфолио.
    */
-  getHeroProgression(actorId: string, query?: { limit?: number }): HeroProgressionDto {
+  getHeroProgression(actorId: string, query?: { limit?: number; includeTest?: boolean }): HeroProgressionDto {
     const cleanActorId = actorId.trim();
     if (!cleanActorId) throw new DomainError('VALIDATION', 'actorId обязателен');
     const key = cleanActorId.toLowerCase();
+    const includeTest = Boolean(query?.includeTest);
 
-    const rewards = this.world.rewardsOfActor(cleanActorId);
-    const grants = this.world.grantsOfActor(cleanActorId);
+    const rewards = this.world.rewardsOfActor(cleanActorId, includeTest);
+    const grants = this.world.grantsOfActor(cleanActorId, includeTest);
+    const xpAdjustments = this.world.xpAdjustmentsOfActor(cleanActorId, includeTest);
 
     type RawEntry = Omit<XpLedgerEntryDto, 'cumulativeXp'> & { sortAt: number };
     const rawEntries: RawEntry[] = [];
@@ -973,18 +1034,50 @@ export class HeroicPathService {
       });
     }
 
+    for (const adj of xpAdjustments) {
+      fromPathPoints += adj.xpDelta;
+      const tower = normalizeTowerElement(adj.towerElement);
+      if (tower) towerXp.set(tower, (towerXp.get(tower) ?? 0) + adj.xpDelta);
+      for (const sId of adj.skillIds) {
+        touchSkill(sId, adj.xpDelta, adj.createdAt, [], []);
+      }
+      rawEntries.push({
+        id: `xp-${adj.id}`,
+        kind: 'PATH_REWARD',
+        sourceRef: adj.testSessionId ? `godmode:session:${adj.testSessionId}` : `godmode:xp:${adj.id}`,
+        title: `${adj.isTest ? '🧪 ' : '⚡ '}GodMode XP (${adj.xpDelta >= 0 ? '+' : ''}${adj.xpDelta})`,
+        summary: adj.reason,
+        xpDelta: adj.xpDelta,
+        towerElement: tower,
+        zoneId: null,
+        pointId: null,
+        taskId: null,
+        rewardId: null,
+        achievementGrantId: null,
+        skillIds: [...adj.skillIds],
+        deliverables: [],
+        portfolioItemIds: [],
+        coActorIds: [],
+        craftBonusPct: 0,
+        craftBonusReason: null,
+        epochIds: [],
+        at: new Date(adj.createdAt).toISOString(),
+        sortAt: adj.createdAt,
+      });
+    }
+
     // Sort chronologically ascending to compute exact cumulative XP, then reverse for newest-first display
     rawEntries.sort((a, b) => a.sortAt - b.sortAt || a.id.localeCompare(b.id));
     let running = 0;
     const chronologicalLedger: XpLedgerEntryDto[] = rawEntries.map(({ sortAt: _s, ...entry }) => {
-      running += entry.xpDelta;
+      running = Math.max(0, running + entry.xpDelta);
       return { ...entry, cumulativeXp: running };
     });
 
     const limit = Math.min(Math.max(query?.limit ?? 100, 1), 500);
     const xpLedger = chronologicalLedger.reverse().slice(0, limit);
 
-    const overall = computeLevelFromXp(fromPathPoints + fromAchievements);
+    const overall = computeLevelFromXp(Math.max(0, fromPathPoints + fromAchievements));
 
     const byTower: Partial<Record<TowerElement, HeroLevelState>> = {};
     for (const [tower, xp] of towerXp.entries()) {
@@ -1024,22 +1117,30 @@ export class HeroicPathService {
   /**
    * Сводный 1-запросный срез Героического пути для отображения в `lemon-heroes` и `lemon-space`.
    */
-  getHeroPath(actorId: string, query?: { epochId?: string }): HeroicPathResponseDto {
+  getHeroPath(actorId: string, query?: { epochId?: string; includeTest?: boolean }): HeroicPathResponseDto {
     const cleanActorId = actorId.trim();
     if (!cleanActorId) throw new DomainError('VALIDATION', 'actorId обязателен');
     const key = cleanActorId.toLowerCase();
+    const includeTest = Boolean(query?.includeTest);
 
-    const activeZones = this.listHeroZones(cleanActorId);
-    const rewards = this.listRewards({ actorId: cleanActorId, epochId: query?.epochId, limit: 200 });
+    const activeZones = this.listHeroZones(cleanActorId, { includeTest });
+    const rewards = this.listRewards({
+      actorId: cleanActorId,
+      epochId: query?.epochId,
+      includeTest,
+      limit: 200,
+    });
     const achievements = this.achievements.listGrants({
       actorId: cleanActorId,
       epochId: query?.epochId,
+      includeTest,
       limit: 200,
     });
-    const progression = this.getHeroProgression(cleanActorId, { limit: 50 });
+    const progression = this.getHeroProgression(cleanActorId, { limit: 50, includeTest });
 
     const points: HeroicPathPointDto[] = [];
     for (const wp of this.world.waypoints.values()) {
+      if (!this.world.isRecordVisible(wp, includeTest)) continue;
       const isCurator = wp.curatorActorId?.trim().toLowerCase() === key;
       const isParticipant = (wp.participantActorIds ?? []).some((id) => id.trim().toLowerCase() === key);
       const isReviewer = wp.approvals.some((a) => a.actorId.trim().toLowerCase() === key);
@@ -1146,10 +1247,12 @@ export class HeroicPathService {
     zoneId?: string;
     towerElement?: string;
     epochId?: string;
+    includeTest?: boolean;
   }): SpacePresenceMapResponseDto {
     const filterZoneId = query?.zoneId?.trim() || null;
     const filterTower = query?.towerElement ? normalizeTowerElement(query.towerElement) : null;
     const filterEpochId = query?.epochId?.trim() || null;
+    const includeTest = Boolean(query?.includeTest);
 
     const canonicalActors = new Map<string, string>();
     const displayNameHints = new Map<string, string>();
@@ -1172,6 +1275,7 @@ export class HeroicPathService {
 
     for (const zoneMap of this.world.heroZones.values()) {
       for (const z of zoneMap.values()) {
+        if (!this.world.isRecordVisible(z, includeTest)) continue;
         registerActor(z.actorId, null, z.towerElement);
       }
     }
@@ -1181,16 +1285,20 @@ export class HeroicPathService {
       }
     }
     for (const r of this.world.pathRewards) {
+      if (!this.world.isRecordVisible(r, includeTest)) continue;
       for (const id of r.recipientActorIds) {
         registerActor(id, null, r.towerElement);
       }
     }
     for (const g of this.world.achievementGrants) {
+      if (this.world.revokedAchievementGrantIds.has(g.id)) continue;
+      if (!this.world.isRecordVisible(g, includeTest)) continue;
       for (const id of g.recipientActorIds) {
         registerActor(id, g.recipientNames?.[id] ?? null, g.towerElement);
       }
     }
     for (const wp of this.world.waypoints.values()) {
+      if (!this.world.isRecordVisible(wp, includeTest)) continue;
       registerActor(wp.curatorActorId);
       for (const id of wp.participantActorIds ?? []) registerActor(id);
       for (const a of wp.approvals) registerActor(a.actorId, a.actorName);
@@ -1236,7 +1344,7 @@ export class HeroicPathService {
     };
 
     for (const [key, actorId] of canonicalActors.entries()) {
-      const path = this.getHeroPath(actorId, { epochId: filterEpochId ?? undefined });
+      const path = this.getHeroPath(actorId, { epochId: filterEpochId ?? undefined, includeTest });
       const activeZones = path.activeZones.filter((z) => {
         if (filterZoneId && z.zoneId !== filterZoneId) return false;
         if (filterTower && z.towerElement !== filterTower) return false;
@@ -1340,6 +1448,7 @@ export class HeroicPathService {
 
     const waypoints: SpaceMapWaypointSummaryDto[] = [...this.world.waypoints.values()]
       .filter((wp) => {
+        if (!this.world.isRecordVisible(wp, includeTest)) return false;
         if (filterZoneId && wp.zoneId !== filterZoneId && wp.originStationId !== filterZoneId) return false;
         return true;
       })

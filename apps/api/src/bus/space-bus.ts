@@ -77,6 +77,9 @@ const ROUTES: Record<EventType, Route> = {
   HERO_RETIRED: { type: 'CONTEXT_UPDATED', flowType: 'CONTEXT', category: 'heroic-path' },
   HERO_RESTORED: { type: 'CONTEXT_UPDATED', flowType: 'CONTEXT', category: 'heroic-path' },
   HERO_PURGED: { type: 'CONTEXT_UPDATED', flowType: 'CONTEXT', category: 'heroic-path' },
+  GODMODE_XP_ADJUSTED: { type: 'PROJECTION_UPDATED', flowType: 'PROJECTION', category: 'godmode' },
+  ACHIEVEMENT_REVOKED: { type: 'AGENT_DECISION', flowType: 'PROJECTION', category: 'achievements' },
+  GODMODE_SESSION_REVERTED: { type: 'CONTEXT_UPDATED', flowType: 'CONTEXT', category: 'godmode' },
   CHARACTER_MOVED: { type: 'CONTEXT_UPDATED', flowType: 'CONTEXT', category: 'characters' },
   CHRONICLE_EVENT_RECORDED: { type: 'CHRONICLE_EVENT', flowType: 'OBSERVER', category: 'chronicle' },
 };

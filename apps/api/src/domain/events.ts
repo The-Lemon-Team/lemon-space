@@ -6,6 +6,7 @@ import {
   CharacterLocation,
   ChronicleEvent,
   Epoch,
+  GodModeXpAdjustmentRecord,
   HallOfFameRecord,
   HeroZonePresenceRecord,
   HeroicWaypoint,
@@ -134,13 +135,27 @@ export interface EventMap {
     prevLevel: number;
     newLevel: number;
     totalXp: number;
-    triggerKind: 'PATH_REWARD' | 'ACHIEVEMENT';
+    triggerKind: 'PATH_REWARD' | 'ACHIEVEMENT' | 'GODMODE_XP';
     triggerId: string;
     triggerTitle: string;
   };
   HERO_RETIRED: { actorId: string; reason?: string | null };
   HERO_RESTORED: { actorId: string };
   HERO_PURGED: { actorId: string; reason?: string | null };
+
+  GODMODE_XP_ADJUSTED: { adjustment: GodModeXpAdjustmentRecord };
+  ACHIEVEMENT_REVOKED: {
+    grantId?: string;
+    actorId?: string;
+    code?: string;
+    reason?: string | null;
+    revokedBy?: string;
+  };
+  GODMODE_SESSION_REVERTED: {
+    sessionId: string;
+    reason?: string | null;
+    revertedBy?: string;
+  };
 
   CHARACTER_MOVED: {
     characterId: string;

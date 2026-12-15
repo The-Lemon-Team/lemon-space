@@ -13,6 +13,7 @@ import {
   ChronicleEvent,
   Epoch,
   EpochParticipant,
+  GodModeXpAdjustmentRecord,
   HallOfFameRecord,
   HeroZonePresenceRecord,
   HeroicWaypoint,
@@ -78,6 +79,12 @@ export class World {
   >();
   readonly pathRewards: PathRewardRecord[] = [];
   readonly pathRewardsBySourceRef = new Map<string, PathRewardRecord>();
+  readonly godModeXpAdjustments: GodModeXpAdjustmentRecord[] = [];
+  readonly revokedAchievementGrantIds = new Set<string>();
+  readonly revertedTestSessions = new Map<
+    string,
+    { sessionId: string; reason: string | null; revertedBy: string; at: number }
+  >();
   readonly chronicle: ChronicleEvent[] = [];
   readonly characterActions = new Map<string, CharacterActionEntry[]>();
   readonly characterPaths = new Map<string, CharacterPathNode[]>();
@@ -266,10 +273,27 @@ export class World {
     );
   }
 
-  zonesOfActor(actorId: string): HeroZonePresenceRecord[] {
+  isRecordVisible(
+    rec: { isTest?: boolean; testSessionId?: string | null },
+    includeTest = false,
+  ): boolean {
+    if (rec.testSessionId && this.revertedTestSessions.has(rec.testSessionId)) {
+      return false;
+    }
+    if (rec.isTest && !includeTest) {
+      return false;
+    }
+    return true;
+  }
+
+  zonesOfActor(actorId: string, includeTest = false): HeroZonePresenceRecord[] {
     const key = actorId.trim().toLowerCase();
     const map = this.heroZones.get(key);
-    return map ? [...map.values()].sort((a, b) => b.lastActiveAt - a.lastActiveAt) : [];
+    return map
+      ? [...map.values()]
+          .filter((z) => this.isRecordVisible(z, includeTest))
+          .sort((a, b) => b.lastActiveAt - a.lastActiveAt)
+      : [];
   }
 
   isActorPurged(actorId: string): boolean {
@@ -280,49 +304,75 @@ export class World {
     return this.retiredActors.has(actorId.trim().toLowerCase());
   }
 
-  rewardsOfActor(actorId: string): PathRewardRecord[] {
+  rewardsOfActor(actorId: string, includeTest = false): PathRewardRecord[] {
     const key = actorId.trim().toLowerCase();
     if (this.retiredActors.get(key)?.status === 'PURGED') return [];
-    return this.pathRewards.filter((r) =>
-      r.recipientActorIds.some((id) => id.trim().toLowerCase() === key),
+    return this.pathRewards.filter(
+      (r) =>
+        this.isRecordVisible(r, includeTest) &&
+        r.recipientActorIds.some((id) => id.trim().toLowerCase() === key),
     );
   }
 
-  grantsOfActor(actorId: string): AchievementGrantRecord[] {
+  grantsOfActor(actorId: string, includeTest = false): AchievementGrantRecord[] {
     const key = actorId.trim().toLowerCase();
     if (this.retiredActors.get(key)?.status === 'PURGED') return [];
-    return this.achievementGrants.filter((g) =>
-      g.recipientActorIds.some((id) => id.trim().toLowerCase() === key),
+    return this.achievementGrants.filter(
+      (g) =>
+        !this.revokedAchievementGrantIds.has(g.id) &&
+        this.isRecordVisible(g, includeTest) &&
+        g.recipientActorIds.some((id) => id.trim().toLowerCase() === key),
     );
   }
 
-  hasActorAchievementCode(actorId: string, code: string): boolean {
+  xpAdjustmentsOfActor(actorId: string, includeTest = false): GodModeXpAdjustmentRecord[] {
+    const key = actorId.trim().toLowerCase();
+    if (this.retiredActors.get(key)?.status === 'PURGED') return [];
+    return this.godModeXpAdjustments.filter(
+      (adj) =>
+        this.isRecordVisible(adj, includeTest) &&
+        adj.actorId.trim().toLowerCase() === key,
+    );
+  }
+
+  hasActorAchievementCode(actorId: string, code: string, includeTest = false): boolean {
     const key = actorId.trim().toLowerCase();
     if (this.retiredActors.get(key)?.status === 'PURGED') return false;
     const normCode = code.trim().toLowerCase();
     return this.achievementGrants.some(
       (g) =>
+        !this.revokedAchievementGrantIds.has(g.id) &&
+        this.isRecordVisible(g, includeTest) &&
         g.code.toLowerCase() === normCode &&
         g.recipientActorIds.some((id) => id.trim().toLowerCase() === key),
     );
   }
 
-  totalXpOfActor(actorId: string): number {
+  totalXpOfActor(actorId: string, includeTest = false): number {
     const key = actorId.trim().toLowerCase();
     if (this.retiredActors.get(key)?.status === 'PURGED') return 0;
     let total = 0;
     for (const r of this.pathRewards) {
+      if (!this.isRecordVisible(r, includeTest)) continue;
       const matchedId = r.recipientActorIds.find((id) => id.trim().toLowerCase() === key);
       if (matchedId) {
         total += r.perActorPP[matchedId] ?? r.ppBreakdown.totalPP ?? 0;
       }
     }
     for (const g of this.achievementGrants) {
+      if (this.revokedAchievementGrantIds.has(g.id)) continue;
+      if (!this.isRecordVisible(g, includeTest)) continue;
       if (g.recipientActorIds.some((id) => id.trim().toLowerCase() === key)) {
         total += g.points;
       }
     }
-    return total;
+    for (const adj of this.godModeXpAdjustments) {
+      if (!this.isRecordVisible(adj, includeTest)) continue;
+      if (adj.actorId.trim().toLowerCase() === key) {
+        total += adj.xpDelta;
+      }
+    }
+    return Math.max(0, total);
   }
 
   // ---- свёртка ----
@@ -993,6 +1043,45 @@ export class World {
         const key = ev.data.actorId.trim().toLowerCase();
         if (this.retiredActors.get(key)?.status === 'ARCHIVED') {
           this.retiredActors.delete(key);
+        }
+        return;
+      }
+      case 'GODMODE_XP_ADJUSTED': {
+        this.godModeXpAdjustments.push(structuredClone(ev.data.adjustment));
+        return;
+      }
+      case 'ACHIEVEMENT_REVOKED': {
+        if (ev.data.grantId) {
+          this.revokedAchievementGrantIds.add(ev.data.grantId);
+        } else if (ev.data.actorId && ev.data.code) {
+          const actorKey = ev.data.actorId.trim().toLowerCase();
+          const normCode = ev.data.code.trim().toLowerCase();
+          for (const g of this.achievementGrants) {
+            if (
+              g.code.toLowerCase() === normCode &&
+              g.recipientActorIds.some((id) => id.trim().toLowerCase() === actorKey)
+            ) {
+              this.revokedAchievementGrantIds.add(g.id);
+            }
+          }
+        }
+        return;
+      }
+      case 'GODMODE_SESSION_REVERTED': {
+        const sid = ev.data.sessionId.trim();
+        if (!sid) return;
+        this.revertedTestSessions.set(sid, {
+          sessionId: sid,
+          reason: ev.data.reason ?? null,
+          revertedBy: ev.data.revertedBy || 'godmode',
+          at: ev.at,
+        });
+        for (const zoneMap of this.heroZones.values()) {
+          for (const [zId, z] of zoneMap.entries()) {
+            if (z.testSessionId === sid) {
+              zoneMap.delete(zId);
+            }
+          }
         }
         return;
       }
