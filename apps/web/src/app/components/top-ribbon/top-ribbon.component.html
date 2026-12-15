@@ -156,6 +156,19 @@
     <div class="flex items-center gap-1 flex-wrap">
       <button
         type="button"
+        (click)="ideaMap.toggleIncludeTestSessions()"
+        [attr.aria-pressed]="ideaMap.includeTestSessions()"
+        [class]="
+          ideaMap.includeTestSessions()
+            ? 'px-2 py-1 rounded-lg bg-amber-500/20 border border-amber-500/50 text-[11px] font-semibold text-amber-400 cursor-pointer'
+            : 'px-2 py-1 rounded-lg bg-tile-subtle hover:bg-tile-muted border border-tile-border text-[11px] text-text-secondary hover:text-text-main cursor-pointer'
+        "
+        title="Показывать тестовые сессии GodMode (XP, путевые точки, ачивки)"
+      >
+        🧪 {{ ideaMap.includeTestSessions() ? 'Тест-сессии ON' : 'Тест-сессии' }}
+      </button>
+      <button
+        type="button"
         (click)="store.openEcosystemModal('epochs')"
         class="px-2 py-1 rounded-lg bg-tile-subtle hover:bg-tile-muted border border-tile-border text-[11px] text-text-secondary hover:text-text-main cursor-pointer"
         title="Эпохи и наложение тем"

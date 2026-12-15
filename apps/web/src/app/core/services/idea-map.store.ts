@@ -106,12 +106,34 @@ export class IdeaMapStore {
     void this.loadPresenceMap();
   }
 
+  readonly includeTestSessions = signal<boolean>(
+    typeof localStorage !== 'undefined' && localStorage.getItem('lemon_space_include_test_sessions_v1') === 'true',
+  );
+
+  toggleIncludeTestSessions(): void {
+    const next = !this.includeTestSessions();
+    this.includeTestSessions.set(next);
+    try {
+      if (typeof localStorage !== 'undefined') {
+        localStorage.setItem('lemon_space_include_test_sessions_v1', String(next));
+      }
+    } catch {
+      // ignore storage error
+    }
+    void this.loadPresenceMap();
+    const selected = this.selectedHeroActorId();
+    if (selected) {
+      void this.selectHero(selected);
+    }
+  }
+
   async loadPresenceMap(query?: { zoneId?: string; towerElement?: string; epochId?: string }): Promise<void> {
     try {
       const qs = new URLSearchParams();
       if (query?.zoneId) qs.set('zoneId', query.zoneId);
       if (query?.towerElement) qs.set('towerElement', query.towerElement);
       if (query?.epochId) qs.set('epochId', query.epochId);
+      if (this.includeTestSessions()) qs.set('includeTest', 'true');
       const suffix = qs.toString() ? `?${qs.toString()}` : '';
       const map = await firstValueFrom(
         this.http.get<SpacePresenceMapResponseView>(`${this.spaceApiBase}/heroes/presence${suffix}`),
@@ -134,15 +156,16 @@ export class IdeaMapStore {
     this.selectedHeroActorId.set(clean);
     this.isHeroPathLoading.set(true);
     try {
+      const testQs = this.includeTestSessions() ? '?includeTest=true' : '';
       const [path, achievements] = await Promise.all([
         firstValueFrom(
           this.http.get<HeroicPathResponseView>(
-            `${this.spaceApiBase}/heroes/${encodeURIComponent(clean)}/path`,
+            `${this.spaceApiBase}/heroes/${encodeURIComponent(clean)}/path${testQs}`,
           ),
         ),
         firstValueFrom(
           this.http.get<HeroAchievementsResponseView>(
-            `${this.spaceApiBase}/heroes/${encodeURIComponent(clean)}/achievements`,
+            `${this.spaceApiBase}/heroes/${encodeURIComponent(clean)}/achievements${testQs}`,
           ),
         ),
       ]);

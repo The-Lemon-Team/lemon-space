@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/c
 import { RouterLink, RouterLinkActive } from '@angular/router';
 import { CharacterView } from '../../core/models/space.models';
 import { TOWER_DIRECTORY } from '../../core/models/tower.models';
+import { IdeaMapStore } from '../../core/services/idea-map.store';
 import { SpaceStoreService } from '../../core/services/space-store.service';
 import { ThemeService } from '../../core/services/theme.service';
 
@@ -14,6 +15,7 @@ import { ThemeService } from '../../core/services/theme.service';
 })
 export class TopRibbonComponent {
   readonly store = inject(SpaceStoreService);
+  readonly ideaMap = inject(IdeaMapStore);
   readonly theme = inject(ThemeService);
   readonly towers = TOWER_DIRECTORY;
 
