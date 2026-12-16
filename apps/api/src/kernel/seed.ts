@@ -133,6 +133,18 @@ function ensureEpochsAndAchievementsSeeded(kernel: SpaceKernel): void {
         project: 'lemon-space',
         createdAt: now,
       },
+      {
+        id: 'ach-def-cosmos-creator',
+        code: 'cosmos-creator',
+        title: 'Сотворитель космоса',
+        description: 'Доработал Карту Идей, соединив архитектуру и ритм хаотичных прозрений (2500 AP + 500 GAP).',
+        icon: '🌌',
+        rarity: 'LEGENDARY',
+        points: 200,
+        epochId: 'epoch-cyberpunk',
+        project: 'lemon-space',
+        createdAt: now,
+      },
     ];
 
     for (const definition of defs) {

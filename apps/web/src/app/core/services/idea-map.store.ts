@@ -293,15 +293,45 @@ export class IdeaMapStore {
     }
   }
 
-  async moveNode(kind: 'station' | 'waypoint', id: string, x: number, y: number): Promise<void> {
+  async moveNode(kind: 'station' | 'waypoint' | 'hall-of-fame', id: string, x: number, y: number): Promise<void> {
     const rx = Math.round(x);
     const ry = Math.round(y);
     if (kind === 'station') {
       this.stations.update((list) => list.map((s) => (s.id === id ? { ...s, x: rx, y: ry } : s)));
       await firstValueFrom(this.http.patch(`${this.apiBase}/stations/${encodeURIComponent(id)}/position`, { x: rx, y: ry })).catch(() => null);
+    } else if (kind === 'hall-of-fame') {
+      this.spaceCenter.update((c) => ({ ...c, hallOfFameX: rx, hallOfFameY: ry }));
+      await firstValueFrom(this.http.patch(`${this.apiBase}/center`, { hallOfFameX: rx, hallOfFameY: ry })).catch(() => null);
     } else {
       this.waypoints.update((list) => list.map((w) => (w.id === id ? { ...w, x: rx, y: ry } : w)));
       await firstValueFrom(this.http.patch(`${this.apiBase}/waypoints/${encodeURIComponent(id)}/position`, { x: rx, y: ry })).catch(() => null);
+    }
+  }
+
+  async detachStation(stationId: string): Promise<void> {
+    try {
+      const updated = await firstValueFrom(
+        this.http.post<StationNode>(`${this.apiBase}/stations/${encodeURIComponent(stationId)}/detach`, {}),
+      );
+      this.stations.update((list) => list.map((s) => (s.id === stationId ? updated : s)));
+      if (this.selectedKind() === 'station' && this.selectedId() === stationId) {
+        await this.selectTarget('station', stationId);
+      }
+      await this.loadSnapshot();
+    } catch {
+      // optimistic local detach when offline
+      this.stations.update((list) =>
+        list.map((s) =>
+          s.id === stationId
+            ? {
+                ...s,
+                spawnedFromStationId: s.spawnedFromStationId ?? s.parentStationId ?? null,
+                parentStationId: null,
+                detachedAt: Date.now(),
+              }
+            : s,
+        ),
+      );
     }
   }
 

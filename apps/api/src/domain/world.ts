@@ -96,6 +96,8 @@ export class World {
     radioStation: 'Лимонное Радио · Lo-Fi Orbit',
     radioPlaying: false,
     announcement: 'Открыт набор на станции GEN-26, feed-watchers и lemon-seasons!',
+    hallOfFameX: 0,
+    hallOfFameY: -255,
     updatedAt: 0,
   };
   participants: Participant[] = [];

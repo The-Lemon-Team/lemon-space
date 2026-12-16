@@ -1,7 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { TaskTrackerAccountView, TaskView } from '@lemon/tasks-sdk';
-import { TaskCardComponent } from '@lemon/tasks-ui';
 import {
   ECOSYSTEM_HEROES,
   HeroicWaypoint,
@@ -18,18 +17,20 @@ import {
 @Component({
   selector: 'app-idea-map-inspector',
   standalone: true,
-  imports: [FormsModule, TaskCardComponent],
+  imports: [FormsModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './idea-map-inspector.component.html',
 })
 export class IdeaMapInspectorComponent {
   readonly station = input<StationNode | null>(null);
+  readonly allStations = input<StationNode[]>([]);
   readonly waypoint = input<HeroicWaypoint | null>(null);
   readonly details = input<IdeaTargetDetailsResponse | null>(null);
   readonly tasks = input<TaskView[]>([]);
   readonly accounts = input<TaskTrackerAccountView[]>([]);
 
   readonly closed = output<void>();
+  readonly detachStation = output<string>();
   readonly toggleResident = output<{
     stationId: string;
     hero: { actorId: string; name: string; emoji: string; towerElement: TowerAffiliation; role?: string };
@@ -74,6 +75,11 @@ export class IdeaMapInspectorComponent {
 
   isResidentOnStation(actorId: string): boolean {
     return (this.station()?.residents ?? []).some((r) => r.actorId === actorId);
+  }
+
+  stationTitleById(id: string | null | undefined): string | null {
+    if (!id) return null;
+    return this.allStations().find((s) => s.id === id)?.title ?? id;
   }
 
   submitNote(): void {

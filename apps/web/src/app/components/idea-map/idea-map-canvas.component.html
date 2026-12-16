@@ -13,8 +13,8 @@
     <!-- Connections SVG layer -->
     <svg
       class="absolute pointer-events-none overflow-visible"
-      style="left: -1000px; top: -1000px; width: 2000px; height: 2000px"
-      viewBox="0 0 2000 2000"
+      style="left: -2000px; top: -2000px; width: 4000px; height: 4000px"
+      viewBox="0 0 4000 4000"
     >
       @if (mode() === 'stations') {
         @for (edge of stationTethers(); track edge.id) {
@@ -25,6 +25,16 @@
             stroke-width="2"
             stroke-opacity="0.45"
             stroke-dasharray="6 5"
+          />
+        }
+        @for (edge of lineageEdges(); track edge.id) {
+          <path
+            [attr.d]="edge.d"
+            fill="none"
+            [attr.stroke]="edge.stroke"
+            stroke-width="2"
+            stroke-opacity="0.62"
+            stroke-dasharray="2 6"
           />
         }
       } @else {
@@ -65,6 +75,7 @@
         >
           <div
             class="node-card"
+            [style.--node-scale]="stationScale(st)"
             [class.node-selected]="(selectedKind() === 'station' && selectedId() === st.id) || isStationFocusedForHero(st.id)"
           >
             <!-- 1 calm outer rotating contour + 1 inner opaque circle -->
@@ -90,6 +101,24 @@
 
           <div class="node-title">{{ st.title }}</div>
           <div class="node-subtitle">{{ residentNames(st) }}</div>
+
+          @if ((st.volume && st.volume.emittedXp > 0) || (!st.parentStationId && st.spawnedFromStationId)) {
+            <div class="mt-0.5 flex items-center justify-center gap-1 flex-wrap">
+              @if (st.volume && st.volume.emittedXp > 0) {
+                <span class="px-1.5 py-0.5 rounded-full bg-amber-400/15 border border-amber-400/40 text-amber-200 font-mono text-[9px] font-bold">
+                  ⚡ {{ st.volume.emittedXp }} XP
+                </span>
+              }
+              @if (!st.parentStationId && st.spawnedFromStationId) {
+                <span
+                  class="px-1.5 py-0.5 rounded-full bg-emerald-400/15 border border-emerald-400/40 text-emerald-200 text-[9px] font-semibold"
+                  title="Вырос из дочернего узла и стал самостоятельным проектом"
+                >
+                  🌱→🪐
+                </span>
+              }
+            </div>
+          }
 
           @if (heroesAtStation(st.id).length > 0) {
             <div class="mt-1 flex items-center justify-center gap-1 flex-wrap max-w-[180px]">
@@ -137,8 +166,9 @@
       <div
         data-node-interactive="true"
         class="node-anchor"
-        style="left: 0px; top: 175px"
-        (click)="openHallOfFame.emit()"
+        [style.left.px]="hallOfFamePos().x"
+        [style.top.px]="hallOfFamePos().y"
+        (pointerdown)="onNodePointerDown($event, 'hall-of-fame', { id: 'hall-of-fame', x: hallOfFamePos().x, y: hallOfFamePos().y })"
       >
         <div class="node-card hof-card">
           <div class="ring-orbit" style="border-color: #facc15"></div>

@@ -35,12 +35,24 @@ export interface WaypointApproval {
   at: number;
 }
 
+export interface StationVolumeMetrics {
+  emittedXp: number;
+  rewardsCount: number;
+  achievementsCount: number;
+  scale: number;
+  hasHistory: boolean;
+}
+
 export interface StationNode {
   id: string;
   kind: StationKind;
   title: string;
   subtitle: string;
   towerElement: TowerAffiliation | null;
+  parentStationId?: string | null;
+  spawnedFromStationId?: string | null;
+  detachedAt?: number | null;
+  volume?: StationVolumeMetrics;
   emoji: string;
   accent: string;
   x: number;
@@ -99,6 +111,8 @@ export interface SpaceCenterState {
   radioStation: string;
   radioPlaying: boolean;
   announcement: string;
+  hallOfFameX?: number;
+  hallOfFameY?: number;
   updatedAt: number;
 }
 

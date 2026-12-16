@@ -3,6 +3,8 @@
   <app-idea-map-backdrop
     [theme]="store.spaceCenter().theme"
     [overlayThemes]="spaceStore.activeEpochThemes()"
+    [panX]="store.panX()"
+    [panY]="store.panY()"
   />
 
   <!-- Top Center of Space Bus Overlay + Mode & Theme Switcher -->
@@ -11,7 +13,7 @@
     <div class="flex items-center gap-0.5 bg-slate-950/75 p-0.5 rounded-xl border border-slate-800">
       <button
         type="button"
-        (click)="store.mapMode.set('stations')"
+        (click)="setMapMode('stations')"
         [class]="store.mapMode() === 'stations' ? 'bg-amber-400 text-slate-950 font-bold' : 'text-slate-300 hover:text-white'"
         class="px-2 py-1 rounded-lg text-[11px] transition"
       >
@@ -19,7 +21,7 @@
       </button>
       <button
         type="button"
-        (click)="store.mapMode.set('heroic')"
+        (click)="setMapMode('heroic')"
         [class]="store.mapMode() === 'heroic' ? 'bg-amber-400 text-slate-950 font-bold' : 'text-slate-300 hover:text-white'"
         class="px-2 py-1 rounded-lg text-[11px] transition"
       >
@@ -142,6 +144,7 @@
     [presenceHeroes]="store.presenceHeroes()"
     [focusedActorId]="store.selectedHeroActorId()"
     [focusedHeroPath]="store.selectedHeroPath()"
+    [hallOfFamePos]="{ x: store.spaceCenter().hallOfFameX ?? 0, y: store.spaceCenter().hallOfFameY ?? -255 }"
     (panChange)="store.panX.set($event.panX); store.panY.set($event.panY)"
     (zoomChange)="store.zoom.set($event)"
     (selectStation)="store.selectTarget('station', $event)"
@@ -174,11 +177,13 @@
   @if (!store.selectedHeroActorId() && (store.selectedStation() || store.selectedWaypoint())) {
     <app-idea-map-inspector
       [station]="store.selectedStation()"
+      [allStations]="store.stations()"
       [waypoint]="store.selectedWaypoint()"
       [details]="store.targetDetails()"
       [tasks]="store.detailTasks()"
       [accounts]="store.taskAccounts()"
       (closed)="store.closeInspector()"
+      (detachStation)="store.detachStation($event)"
       (toggleResident)="store.toggleResident($event.stationId, $event.hero)"
       (addNote)="store.addNote(store.selectedKind()!, store.selectedId()!, $event)"
       (createTask)="store.attachNewTask(store.selectedKind()!, store.selectedId()!, $event.title, $event.priority)"

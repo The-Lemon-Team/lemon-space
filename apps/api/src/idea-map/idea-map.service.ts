@@ -8,6 +8,7 @@ import {
   SpaceCenterState,
   StationNode,
   StationResident,
+  StationVolumeMetrics,
   TowerAffiliation,
   WaypointApproval,
   WaypointStage,
@@ -57,7 +58,7 @@ export class IdeaMapService {
 
     return {
       world: {
-        stations: [...this.world.stationNodes.values()],
+        stations: [...this.world.stationNodes.values()].map((st) => this.withVolume(st)),
         waypoints: [...this.world.waypoints.values()],
         hallOfFame: [...this.world.hallOfFame],
         spaceCenter: this.world.spaceCenter,
@@ -444,6 +445,84 @@ export class IdeaMapService {
     return record;
   }
 
+  computeStationVolume(station: StationNode): StationVolumeMetrics {
+    let emittedXp = 0;
+    let rewardsCount = 0;
+    for (const r of this.world.pathRewards) {
+      if (!this.world.isRecordVisible(r, false)) continue;
+      if (r.zoneId !== station.id) continue;
+      rewardsCount += 1;
+      for (const pp of Object.values(r.perActorPP)) {
+        emittedXp += Number(pp) || 0;
+      }
+    }
+
+    let achievementsCount = 0;
+    for (const g of this.world.achievementGrants) {
+      if (this.world.revokedAchievementGrantIds.has(g.id)) continue;
+      if (!this.world.isRecordVisible(g, false)) continue;
+      if (g.zoneId !== station.id) continue;
+      achievementsCount += 1;
+      emittedXp += Number(g.points) || 0;
+    }
+
+    const baseScale =
+      station.kind === 'emitter' || station.kind === 'tower'
+        ? 1.12
+        : station.parentStationId
+          ? 0.72
+          : 1.0;
+
+    const xpBonus = emittedXp > 0 ? Math.min(0.45, Math.log10(1 + emittedXp / 180) * 0.28) : 0;
+    const scale = Number((baseScale + xpBonus).toFixed(2));
+    const hasHistory = emittedXp > 0 || rewardsCount > 0 || achievementsCount > 0;
+
+    return {
+      emittedXp,
+      rewardsCount,
+      achievementsCount,
+      scale,
+      hasHistory,
+    };
+  }
+
+  private withVolume(station: StationNode): StationNode {
+    return {
+      ...station,
+      volume: this.computeStationVolume(station),
+    };
+  }
+
+  detachStation(stationId: string): StationNode {
+    const st = this.requireStation(stationId);
+    if (!st.parentStationId) return this.withVolume(st);
+
+    const origin = this.world.stationNodes.get(st.parentStationId);
+    const now = this.kernel.clock.now();
+    const note: IdeaBoardNote = {
+      id: `note-${this.kernel.newId().slice(0, 8)}`,
+      title: 'Выделение в самостоятельный проект',
+      content: `Проект «${st.title}» вырос из «${origin?.title ?? st.parentStationId}» и стал самостоятельным корневым узлом.`,
+      style: 'IDEA',
+      semanticType: 'proposal',
+      actorId: 'actor-starleader',
+      actorName: 'СтарЛидер',
+      tags: ['lineage', 'spin-off'],
+      createdAt: new Date(now).toISOString(),
+    };
+
+    const updated: StationNode = {
+      ...st,
+      spawnedFromStationId: st.spawnedFromStationId ?? st.parentStationId,
+      parentStationId: null,
+      detachedAt: now,
+      localNotes: [note, ...st.localNotes],
+    };
+
+    this.kernel.commit('STATION_NODE_UPSERTED', { station: updated });
+    return this.withVolume(updated);
+  }
+
   updateSpaceCenter(dto: Partial<SpaceCenterState>): SpaceCenterState {
     const clean: Partial<SpaceCenterState> = {};
     if (dto.theme === 'cosmos' || dto.theme === 'jungle' || dto.theme === 'newyear' || dto.theme === 'cyberpunk') {
@@ -459,6 +538,8 @@ export class IdeaMapService {
     if (typeof dto.radioStation === 'string' && dto.radioStation.trim()) clean.radioStation = dto.radioStation.trim();
     if (typeof dto.radioPlaying === 'boolean') clean.radioPlaying = dto.radioPlaying;
     if (typeof dto.announcement === 'string') clean.announcement = dto.announcement.trim();
+    if (Number.isFinite(dto.hallOfFameX)) clean.hallOfFameX = Math.round(Number(dto.hallOfFameX));
+    if (Number.isFinite(dto.hallOfFameY)) clean.hallOfFameY = Math.round(Number(dto.hallOfFameY));
 
     this.kernel.commit('SPACE_CENTER_UPDATED', clean);
     return this.world.spaceCenter;

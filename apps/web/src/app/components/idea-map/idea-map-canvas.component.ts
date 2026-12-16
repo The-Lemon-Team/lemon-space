@@ -39,6 +39,7 @@ export class IdeaMapCanvasComponent {
   readonly presenceHeroes = input<SpaceHeroPresenceSummaryView[]>([]);
   readonly focusedActorId = input<string | null>(null);
   readonly focusedHeroPath = input<HeroicPathResponseView | null>(null);
+  readonly hallOfFamePos = input<{ x: number; y: number }>({ x: 0, y: -255 });
 
   readonly panChange = output<{ panX: number; panY: number }>();
   readonly zoomChange = output<number>();
@@ -46,13 +47,13 @@ export class IdeaMapCanvasComponent {
   readonly selectWaypoint = output<string>();
   readonly selectHero = output<string>();
   readonly openHallOfFame = output<void>();
-  readonly nodeMoved = output<{ kind: 'station' | 'waypoint'; id: string; x: number; y: number }>();
+  readonly nodeMoved = output<{ kind: 'station' | 'waypoint' | 'hall-of-fame'; id: string; x: number; y: number }>();
 
   readonly stageMeta = STAGE_META;
 
   private panDrag: { startX: number; startY: number; origPanX: number; origPanY: number } | null = null;
   private nodeDrag: {
-    kind: 'station' | 'waypoint';
+    kind: 'station' | 'waypoint' | 'hall-of-fame';
     id: string;
     startClientX: number;
     startClientY: number;
@@ -63,17 +64,16 @@ export class IdeaMapCanvasComponent {
 
   readonly stationTethers = computed<GraphEdgeView[]>(() => {
     const list = this.stations();
-    const byElement = new Map(list.filter((s) => s.kind !== 'project' && s.towerElement).map((s) => [s.towerElement!, s]));
-    const genesis = list.find((s) => s.kind === 'emitter');
+    const byId = new Map(list.map((s) => [s.id, s]));
     const edges: GraphEdgeView[] = [];
 
     for (const st of list) {
-      if (st.kind === 'project') {
-        const anchor = (st.towerElement && byElement.get(st.towerElement)) ?? genesis;
-        if (!anchor) continue;
+      if (st.parentStationId) {
+        const parent = byId.get(st.parentStationId);
+        if (!parent) continue;
         edges.push({
-          id: `tether-${st.id}-${anchor.id}`,
-          d: this.curvePath(st.x, st.y, anchor.x, anchor.y),
+          id: `tether-${parent.id}-${st.id}`,
+          d: this.curvePath(parent.x, parent.y, st.x, st.y),
           stroke: st.accent,
           dashed: true,
         });
@@ -81,6 +81,32 @@ export class IdeaMapCanvasComponent {
     }
     return edges;
   });
+
+  readonly lineageEdges = computed<GraphEdgeView[]>(() => {
+    const list = this.stations();
+    const byId = new Map(list.map((s) => [s.id, s]));
+    const edges: GraphEdgeView[] = [];
+
+    for (const st of list) {
+      if (!st.parentStationId && st.spawnedFromStationId) {
+        const origin = byId.get(st.spawnedFromStationId);
+        if (!origin) continue;
+        edges.push({
+          id: `lineage-${origin.id}-${st.id}`,
+          d: this.curvePath(origin.x, origin.y, st.x, st.y),
+          stroke: '#fbbf24',
+          dashed: true,
+        });
+      }
+    }
+    return edges;
+  });
+
+  stationScale(st: StationNode): number {
+    if (st.volume?.scale) return st.volume.scale;
+    if (st.kind === 'emitter' || st.kind === 'tower') return 1.12;
+    return st.parentStationId ? 0.72 : 1.0;
+  }
 
   readonly heroicEdges = computed<GraphEdgeView[]>(() => {
     const wps = this.waypoints();
@@ -238,7 +264,7 @@ export class IdeaMapCanvasComponent {
   private curvePath(x1: number, y1: number, x2: number, y2: number): string {
     const mx = (x1 + x2) / 2;
     const my = (y1 + y2) / 2 - 24;
-    return `M ${x1 + 1000} ${y1 + 1000} Q ${mx + 1000} ${my + 1000} ${x2 + 1000} ${y2 + 1000}`;
+    return `M ${x1 + 2000} ${y1 + 2000} Q ${mx + 2000} ${my + 2000} ${x2 + 2000} ${y2 + 2000}`;
   }
 
   residentNames(st: StationNode): string {
@@ -252,7 +278,7 @@ export class IdeaMapCanvasComponent {
   onWheel(event: WheelEvent): void {
     event.preventDefault();
     const factor = event.deltaY < 0 ? 1.08 : 0.92;
-    const next = Math.min(1.8, Math.max(0.5, Number((this.zoom() * factor).toFixed(2))));
+    const next = Math.min(1.8, Math.max(0.35, Number((this.zoom() * factor).toFixed(2))));
     this.zoomChange.emit(next);
   }
 
@@ -266,7 +292,11 @@ export class IdeaMapCanvasComponent {
     };
   }
 
-  onNodePointerDown(event: PointerEvent, kind: 'station' | 'waypoint', node: { id: string; x: number; y: number }): void {
+  onNodePointerDown(
+    event: PointerEvent,
+    kind: 'station' | 'waypoint' | 'hall-of-fame',
+    node: { id: string; x: number; y: number },
+  ): void {
     event.stopPropagation();
     this.nodeDrag = {
       kind,
@@ -305,6 +335,7 @@ export class IdeaMapCanvasComponent {
   onPointerUp(): void {
     if (this.nodeDrag && !this.nodeDrag.moved) {
       if (this.nodeDrag.kind === 'station') this.selectStation.emit(this.nodeDrag.id);
+      else if (this.nodeDrag.kind === 'hall-of-fame') this.openHallOfFame.emit();
       else this.selectWaypoint.emit(this.nodeDrag.id);
     }
     this.panDrag = null;

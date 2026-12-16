@@ -26,6 +26,11 @@ export class IdeaMapController {
     return this.ideaMap.moveStation(stationId, Number(body.x), Number(body.y));
   }
 
+  @Post('stations/:stationId/detach')
+  detachStation(@Param('stationId') stationId: string) {
+    return this.ideaMap.detachStation(stationId);
+  }
+
   @Post('stations/:stationId/residents')
   toggleResident(
     @Param('stationId') stationId: string,

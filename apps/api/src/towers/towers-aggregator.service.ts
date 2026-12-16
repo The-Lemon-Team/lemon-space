@@ -101,6 +101,7 @@ export class TowersAggregatorService {
 
     const participants = this.mergeParticipants(tower, towerCard, boardAccounts, heroes);
     const openTasks = this.collectOpenTasks(tower, boardTasks, towerCard);
+    const resolvedFeedHistory = this.withLocalFeedFallback(tower, feedHistory);
 
     return {
       tower,
@@ -146,7 +147,7 @@ export class TowersAggregatorService {
         board: timelineBoardRes.data ?? null,
         notes: timelineNotes,
       },
-      feedHistory,
+      feedHistory: resolvedFeedHistory,
       social: {
         connected: heroesTowerRes.ok,
         baseUrl: this.upstream.urls.heroesApiUrl,
@@ -648,6 +649,40 @@ export class TowersAggregatorService {
       }
     }
 
+    for (const station of this.space.kernel.world.stationNodes.values()) {
+      if (tower.element !== 'GENESIS' && station.towerElement !== tower.element) continue;
+      for (const r of station.residents) {
+        if (byActor.has(r.actorId)) continue;
+        upsert(
+          r.actorId,
+          {
+            displayName: r.name || r.actorId,
+            towerElement: (r.towerElement || tower.element) as TowerElement,
+            avatarIcon: r.emoji ?? null,
+            roleLabel: r.role ? `${station.title} · ${r.role}` : station.title,
+          },
+          'SPACE_KERNEL',
+        );
+      }
+    }
+
+    for (const zoneMap of this.space.kernel.world.heroZones.values()) {
+      for (const z of zoneMap.values()) {
+        if (tower.element !== 'GENESIS' && z.towerElement !== tower.element) continue;
+        if (byActor.has(z.actorId)) continue;
+        upsert(
+          z.actorId,
+          {
+            displayName: z.actorId,
+            towerElement: (z.towerElement || tower.element) as TowerElement,
+            avatarIcon: z.emoji ?? null,
+            roleLabel: z.role ? `${z.title} · ${z.role}` : z.title,
+          },
+          'SPACE_KERNEL',
+        );
+      }
+    }
+
     const heroById = new Map<string, { avatarIcon?: string | null; avatarImageUrl?: string | null }>();
     for (const h of heroes) {
       if (h?.id) heroById.set(h.id, h);
@@ -660,6 +695,44 @@ export class TowersAggregatorService {
     }
 
     return Array.from(byActor.values());
+  }
+
+  private withLocalFeedFallback(
+    tower: TowerCatalogEntry,
+    feedHistory: Awaited<ReturnType<TowersSeasonsService['getTowerFeedHistory']>>,
+  ) {
+    if (feedHistory.items && feedHistory.items.length > 0) return feedHistory;
+
+    const towerTag = tower.element.toLowerCase();
+    const chronicleItems = this.space.kernel.world.chronicle
+      .filter(
+        (c) =>
+          tower.element === 'GENESIS' ||
+          c.tags?.some((t) => t.toLowerCase() === towerTag || t.toLowerCase() === tower.slug),
+      )
+      .slice(-25)
+      .reverse()
+      .map((c) => {
+        const iso = new Date(c.at).toISOString();
+        return {
+          id: c.id,
+          externalId: c.id,
+          type: c.type || 'EVENT',
+          title: c.title,
+          summary: c.summary,
+          content: c.summary,
+          author: c.actor?.name || c.actor?.actorId || tower.shortName,
+          tags: c.tags ?? [],
+          startDate: iso,
+          createdAt: iso,
+        };
+      });
+
+    return {
+      ...feedHistory,
+      items: chronicleItems,
+      total: chronicleItems.length,
+    };
   }
 
   private collectOpenTasks(

@@ -14,16 +14,17 @@
   display: flex;
   align-items: center;
   justify-content: center;
+  transform: scale(var(--node-scale, 1));
   transition: transform 0.2s ease, filter 0.2s ease;
 }
 
 .node-anchor:hover .node-card {
-  transform: scale(1.07);
+  transform: scale(calc(var(--node-scale, 1) * 1.07));
   filter: drop-shadow(0 0 12px rgba(250, 204, 21, 0.26));
 }
 
 .node-selected {
-  transform: scale(1.1);
+  transform: scale(calc(var(--node-scale, 1) * 1.1));
   filter: drop-shadow(0 0 16px rgba(250, 204, 21, 0.48));
 }
 
@@ -32,8 +33,13 @@
   inset: 0;
   border-radius: 9999px;
   border: 2px dashed;
-  opacity: 0.78;
-  animation: orbit-spin 48s linear infinite;
+  opacity: 0.72;
+}
+
+.node-anchor:hover .ring-orbit,
+.node-selected .ring-orbit {
+  opacity: 0.95;
+  animation: orbit-spin 28s linear infinite;
 }
 
 .ring-paused {

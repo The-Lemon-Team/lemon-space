@@ -127,6 +127,13 @@
       >
         🌌 Холст
       </a>
+      <a
+        routerLink="/idea-map"
+        routerLinkActive="bg-primary-container text-primary border-primary-border font-medium"
+        class="px-2.5 py-1 rounded-lg bg-tile-subtle hover:bg-tile-muted border border-tile-border text-xs text-text-secondary hover:text-text-main transition-colors"
+      >
+        🗺️ Карта Идей
+      </a>
       @for (t of towers; track t.element) {
         <a
           [routerLink]="['/towers', t.slug]"

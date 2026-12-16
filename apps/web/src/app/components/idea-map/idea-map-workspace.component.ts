@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, OnInit, inject } from '@angular/core';
+import { Router } from '@angular/router';
 import { IdeaMapStore } from '../../core/services/idea-map.store';
 import { SpaceStoreService } from '../../core/services/space-store.service';
 import { SpaceTheme } from '../../core/models/idea-map.models';
@@ -25,6 +26,7 @@ import { IdeaMapModalsComponent } from './idea-map-modals.component';
 export class IdeaMapWorkspaceComponent implements OnInit {
   readonly store = inject(IdeaMapStore);
   readonly spaceStore = inject(SpaceStoreService);
+  private readonly router = inject(Router);
 
   readonly themes: Array<{ id: SpaceTheme; label: string }> = [
     { id: 'cyberpunk', label: '🦾 Киберпанк' },
@@ -41,8 +43,13 @@ export class IdeaMapWorkspaceComponent implements OnInit {
     return hero.displayName?.trim() || hero.actorId.replace(/^actor-/, '');
   }
 
+  setMapMode(mode: 'stations' | 'heroic'): void {
+    this.store.mapMode.set(mode);
+    void this.router.navigate([mode === 'heroic' ? '/idea-map/path' : '/idea-map']);
+  }
+
   onSwitchToHeroicMap(): void {
-    this.store.mapMode.set('heroic');
+    this.setMapMode('heroic');
   }
 
   onSelectWaypointFromDrawer(waypointId: string): void {
