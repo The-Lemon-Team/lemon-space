@@ -13,7 +13,7 @@ $packages = @(
     @{ src = 'lemon-actions\packages\core-combinator-sdk';       dst = 'core-combinator-sdk' },
     @{ src = 'lemon-actions\packages\lemon-contracts';           dst = 'lemon-contracts' },
     @{ src = 'lemon-actions\packages\lemon-media-hub-neurons';   dst = 'lemon-media-hub-neurons' },
-    @{ src = 'lemon-actions\packages\lemon-seasons-neurons';     dst = 'seasons-neurons' },
+    @{ src = 'lemon-seasons\packages\seasons-sdk';               dst = 'seasons-sdk' },
     @{ src = 'lemon-space\packages\space-sdk';                   dst = 'space-sdk' },
     @{ src = 'lemon-themes';                                     dst = 'lemon-themes' },
     @{ src = 'lemon-heroes\packages\heroes-sdk';                 dst = 'heroes-sdk' },

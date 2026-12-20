@@ -74,7 +74,7 @@
       "@lemon/tasks-sdk",
       "@lemon/tasks-ui",
       "@lemon/universe-ui",
-      "@lemon/seasons-neurons",
+      "@lemon/seasons-sdk",
       "Docker"
     ],
     "description": "Космос башен (Earth/Water/Fire/Air), карта идей, рынок задач и агрегация с Lemon Economy, Tasks, TimeLines, Heroes и Seasons."

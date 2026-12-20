@@ -1,12 +1,10 @@
 import { Injectable, Logger, OnModuleDestroy } from '@nestjs/common';
 import {
-  FeedNeuron,
   IngestSeasonNoteInput,
-  SeasonsApiClient,
-  SeasonsCombinatorBridge,
+  SeasonsFeed,
   SeasonsLiveNoteImpulse,
-  SeasonsSseBus,
-} from '@lemon/seasons-neurons';
+  SeasonsSdk,
+} from '@lemon/seasons-sdk';
 import { Observable, Subject } from 'rxjs';
 import {
   TOWER_CATALOG,
@@ -37,10 +35,7 @@ function mapSeasonNote(raw: any): TowerFeedItemView {
 export class TowersSeasonsService implements OnModuleDestroy {
   private readonly logger = new Logger(TowersSeasonsService.name);
   readonly baseUrl: string;
-  private readonly client: SeasonsApiClient;
-  private readonly bridge: SeasonsCombinatorBridge;
-  private readonly sseBus: SeasonsSseBus;
-  private readonly feedNeurons = new Map<TowerElement, FeedNeuron>();
+  private readonly sdk: SeasonsSdk;
   private readonly liveEvents$ = new Subject<{ tower: TowerElement | null; impulse: SeasonsLiveNoteImpulse }>();
   private topologyEnsured = false;
   private sseStarted = false;
@@ -56,22 +51,14 @@ export class TowersSeasonsService implements OnModuleDestroy {
       process.env.ADMIN_TOKEN ||
       'lenta_adm_master_permanent_7f8a9b0c1d2e3f4a5b6c7d8e9f0a1b2c';
 
-    this.client = new SeasonsApiClient({
+    this.sdk = new SeasonsSdk({
       baseUrl: this.baseUrl,
       token,
       fetchImpl: opts?.fetchImpl,
-    });
-    this.bridge = new SeasonsCombinatorBridge({
-      seasons: this.client,
       defaultStreamSlug: SPACE_SEASONS_STREAM_SLUG,
       defaultPrivacy: 'public',
-      bestEffortTelemetry: true,
-    });
-    this.sseBus = new SeasonsSseBus({
-      baseUrl: this.baseUrl,
-      token,
-      streamSlug: SPACE_SEASONS_STREAM_SLUG,
-      includeTopology: false,
+      defaultOrigin: 'lemon-space',
+      includeTopologyInSse: false,
     });
   }
 
@@ -80,19 +67,14 @@ export class TowersSeasonsService implements OnModuleDestroy {
   }
 
   onModuleDestroy(): void {
-    for (const neuron of this.feedNeurons.values()) {
-      neuron.disconnect();
-    }
-    this.feedNeurons.clear();
-    this.bridge.destroy();
-    this.sseBus.disconnect();
+    this.sdk.destroy();
     this.liveEvents$.complete();
   }
 
   async ensureTopology(): Promise<boolean> {
     if (this.topologyEnsured) return true;
     try {
-      await this.bridge.ensureTopology({
+      await this.sdk.ensureTopology({
         streamSlug: SPACE_SEASONS_STREAM_SLUG,
         streamTitle: 'Lemon Space — Башни Стихий',
         streamIcon: '🌌',
@@ -115,26 +97,19 @@ export class TowersSeasonsService implements OnModuleDestroy {
     }
   }
 
-  private getOrCreateFeedNeuron(tower: TowerCatalogEntry): FeedNeuron {
-    const existing = this.feedNeurons.get(tower.element);
-    if (existing) return existing;
-    const neuron = new FeedNeuron({
-      feedSlug: tower.seasonsFeedSlug,
-      apiClient: this.client,
-      sseBus: this.sseBus,
+  private getTowerFeed(tower: TowerCatalogEntry): SeasonsFeed {
+    return this.sdk.feed(tower.seasonsFeedSlug, {
       pageSize: 30,
       baseQuery: { sortBy: 'startDate', sortOrder: 'desc' },
     });
-    this.feedNeurons.set(tower.element, neuron);
-    return neuron;
   }
 
   ensureSseConnected(): void {
     if (this.sseStarted) return;
     this.sseStarted = true;
     try {
-      this.sseBus.connect();
-      this.sseBus.impulses$().subscribe((impulse: SeasonsLiveNoteImpulse) => {
+      this.sdk.sse.connect();
+      this.sdk.sse.impulses$().subscribe((impulse: SeasonsLiveNoteImpulse) => {
         const matchedTower =
           TOWER_CATALOG.find((t) => t.seasonsFeedSlug === impulse.feedSlug)?.element ?? null;
         this.liveEvents$.next({ tower: matchedTower, impulse });
@@ -154,8 +129,8 @@ export class TowersSeasonsService implements OnModuleDestroy {
     try {
       await this.ensureTopology();
       if (offset === 0 && opts?.refresh) {
-        const neuron = this.getOrCreateFeedNeuron(tower);
-        const state = await neuron.connect(true);
+        const feed = this.getTowerFeed(tower);
+        const state = await feed.connect(true);
         return {
           connected: true,
           streamSlug: tower.seasonsStreamSlug,
@@ -168,7 +143,7 @@ export class TowersSeasonsService implements OnModuleDestroy {
         };
       }
 
-      const page = await this.client.getFeedNotesPage(tower.seasonsFeedSlug, {
+      const page = await this.sdk.api.getFeedNotesPage(tower.seasonsFeedSlug, {
         limit,
         offset,
         sortBy: 'startDate',
@@ -205,7 +180,7 @@ export class TowersSeasonsService implements OnModuleDestroy {
   ): Promise<{ synced: boolean; noteId?: string; error?: string }> {
     try {
       await this.ensureTopology();
-      const res = await this.client.ingestNote({
+      const res = await this.sdk.api.ingestNote({
         ...input,
         streamSlug: tower.seasonsStreamSlug,
         feedSlug: tower.seasonsFeedSlug,

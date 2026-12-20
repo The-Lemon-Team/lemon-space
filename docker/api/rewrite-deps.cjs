@@ -7,7 +7,7 @@ const vendor = [
   'core-combinator-sdk',
   'lemon-contracts',
   'lemon-media-hub-neurons',
-  'seasons-neurons',
+  'seasons-sdk',
   'space-sdk',
 ];
 
@@ -32,7 +32,7 @@ p.dependencies['@lemon/contracts'] = 'file:../../vendor/lemon-contracts';
 p.dependencies['@lemon/core-combinator'] = 'file:../../vendor/core-combinator';
 p.dependencies['@lemon/core-combinator-sdk'] = 'file:../../vendor/core-combinator-sdk';
 p.dependencies['@lemon/media-hub-neurons'] = 'file:../../vendor/lemon-media-hub-neurons';
-p.dependencies['@lemon/seasons-neurons'] = 'file:../../vendor/seasons-neurons';
+p.dependencies['@lemon/seasons-sdk'] = 'file:../../vendor/seasons-sdk';
 p.dependencies['@lemon/space-sdk'] = 'file:../../vendor/space-sdk';
 delete p.dependencies['lemon-universe'];
 fs.writeFileSync(file, JSON.stringify(p, null, 2));
